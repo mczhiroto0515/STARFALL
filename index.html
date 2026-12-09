@@ -175,6 +175,7 @@ function log(s){
 function getCard(id){return cardPool.find(c=>c.id===id)}
 function hasGear(effect){return gear.some(g=>g.effect===effect)}
 function startBattle(){
+ rewardReady=false;
  const e=stage===3?enemies[5]:shuffle(enemies.slice(0,5))[0];
  enemy={...e,hp:e.hp,maxHp:e.hp};
  enemyShield=0;enemyWeak=0;virus=0;shield=0;
