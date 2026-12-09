@@ -197,11 +197,20 @@ function rarityName(r){
  return r==="rare"?"レア":r==="uncommon"?"アンコモン":"コモン";
 }
 
+
 function startBattle(){
  gameOver=false;
  rewardReady=false;
 
- const e=stage===3?enemies[5]:shuffle(enemies.slice(0,5))[0];
+ // マップで選んだ敵を優先する
+ const e=nextEnemyIndex!==null
+  ?enemies[nextEnemyIndex]
+  :stage===3
+   ?enemies[5]
+   :shuffle(enemies.slice(0,5))[0];
+
+ nextEnemyIndex=null;
+
  enemy={...e,hp:e.hp,maxHp:e.hp};
  enemyShield=0;
  enemyWeak=0;
@@ -216,7 +225,6 @@ function startBattle(){
  discard=[];
 
  drawCards(5);
-
  log("敵を確認："+enemy.name);
  render();
 }
@@ -422,16 +430,84 @@ function updateContinue(){
 
 function continueMission(){
  if(!selectedCard||!selectedGear)return;
- document.getElementById("rewardPanel").classList.add("hidden");
 
- // 山札・手札・捨て札をすべて保持して合流
+ // 山札・手札・捨て札をすべて保持
  deck=shuffle(deck.concat(hand,discard));
  hand=[];
  discard=[];
 
- stage++;
+ openMap();
+}
+
+let nextEnemyIndex=null;
+
+function openMap(){
+ document.getElementById("rewardPanel").classList.add("hidden");
+ document.getElementById("mapPanel").classList.remove("hidden");
+
+ const nodes=[
+  {type:"battle",name:"通常戦闘",desc:"標準的な敵と戦う",icon:"⚔️"},
+  {type:"elite",name:"エリート戦",desc:"強敵だが報酬も期待できる",icon:"☠️"},
+  {type:"rest",name:"休憩地点",desc:"体力を15回復して進む",icon:"🔧"},
+  {type:"event",name:"謎の信号",desc:"未知のイベントが発生する",icon:"❓"}
+ ];
+
+ const choices=shuffle(nodes.slice()).slice(0,3);
+ if(stage>=2){
+  choices.push({type:"boss",name:"最終決戦",desc:"NEXUSコアへ向かう",icon:"👑"});
+ }
+
+ document.getElementById("mapProgress").textContent=
+ "作戦エリア "+stage+" // 次の進路を選択";
+
+ document.getElementById("mapNodes").innerHTML=choices.map((n,i)=>
+ `<button class="reward" onclick="chooseMapNode('${n.type}')">
+ <strong>${n.icon} ${n.name}</strong>
+ ${n.desc}
+ </button>`
+ ).join("");
+}
+
+
+function chooseMapNode(type){
+ document.getElementById("mapPanel").classList.add("hidden");
+
+ nextEnemyIndex=null;
+
+ if(type==="rest"){
+  hp=Math.min(maxHp,hp+15);
+  log("休憩地点で体力を15回復！");
+ }
+
+ if(type==="event"){
+  const result=Math.random();
+  if(result<0.5){
+   hp=Math.min(maxHp,hp+10);
+   log("イベント発生：補給物資を発見。体力10回復！");
+  }else{
+   const id=shuffle(cardPool.slice())[0].id;
+   deck.push(id);
+   log("イベント発生："+getCard(id).name+"を獲得！");
+  }
+ }
+
+ if(type==="elite"){
+  nextEnemyIndex=4;
+  log("エリートユニットを確認！");
+ }
+
+ if(type==="boss"){
+  stage=3;
+ }else{
+  // エリア1からエリア2へ進む。
+  // エリア2ではボスを選ぶまでエリア2を維持する。
+  stage=2;
+ }
+
+ gameOver=false;
  startBattle();
 }
+
 
 function finish(won){
  gameOver=true;
