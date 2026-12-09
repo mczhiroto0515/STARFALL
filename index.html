@@ -329,10 +329,11 @@ function drawCards(n){
  }
 }
 
+
 function startBattle(enemyIndex=null){
  gameOver=false;
  rewardReady=false;
- const e=enemyIndex!==null?enemies[enemyIndex]:(stage===3?enemies[5]:shuffle(enemies.slice(0,4))[0]);
+ const e=enemyIndex!==null?enemies[enemyIndex]:shuffle(enemies.slice(0,4))[0];
  enemy={...e,hp:e.hp,maxHp:e.hp};
  enemyShield=0;
  enemyWeak=0;
@@ -349,6 +350,7 @@ function startBattle(enemyIndex=null){
  showScreen("battleScreen");
  render();
 }
+
 
 function damageEnemy(amount,ignoreShield=false){
  if(hasGear("damage"))amount+=2;
@@ -434,14 +436,21 @@ function endTurn(){
  render();
 }
 
+
 function winBattle(){
  gameOver=true;
- if(stage>=3){finish(true);return}
+
+ if(enemy && enemy.kind==="boss"){
+  finish(true);
+  return;
+ }
+
  if(hasGear("heal"))hp=Math.min(maxHp,hp+3);
  rewardReady=true;
  showRewards();
  log("敵ユニット撃破！");
 }
+
 
 function showRewards(){
  const choices=shuffle(cardPool.slice()).slice(0,3);
@@ -497,6 +506,7 @@ function continueMission(){
  openMap();
 }
 
+
 function openMap(){
  const nodes=[
   {type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
@@ -505,12 +515,16 @@ function openMap(){
   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"}
  ];
+
+ let choices;
+
  if(stage>=3){
-  nodes.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
+  choices=[
+   {type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"}
+  ];
+ }else{
+  choices=shuffle(nodes).slice(0,3);
  }
- const choices=stage>=3
-  ?[nodes[nodes.length-1],...shuffle(nodes.slice(0,4)).slice(0,2)]
-  :shuffle(nodes).slice(0,3);
 
  document.getElementById("mapProgress").textContent=
  "作戦エリア "+stage+" // 次の進路を選択";
@@ -520,8 +534,10 @@ function openMap(){
  <span class="map-icon">${n.icon}</span><strong>${n.name}</strong>
  <span class="map-desc">${n.desc}</span></button>`
  ).join("");
+
  showScreen("mapScreen");
 }
+
 
 function chooseMapNode(type){
  if(type==="rest"){
