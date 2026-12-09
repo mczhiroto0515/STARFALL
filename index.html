@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STARFALL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:#e5efff;font-family:monospace}
+header{text-align:center;padding:22px;background:#101a2c;border-bottom:2px solid #36bde5}
+h1{color:#48dafa;letter-spacing:5px;margin:0;font-size:30px}
+.sub{color:#849bb8;font-size:11px;margin-top:7px}
+main{max-width:750px;margin:auto;padding:16px}
+.panel{background:#111c2e;border:1px solid #29445f;border-radius:12px;padding:15px;margin-bottom:14px}
+h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stat{background:#080f1c;padding:10px;border-radius:7px;flex:1;text-align:center;font-size:13px}
+.bar{height:9px;background:#28364b;border-radius:8px;margin-top:7px;overflow:hidden}
+.fill{height:100%;background:#42d8a0;transition:width .2s}
+.enemy .fill{background:#fa5268}
+.intent{color:#ffbd66;margin-top:10px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:linear-gradient(145deg,#172b43,#101827);border:1px solid #4a7898;border-radius:10px;padding:12px;color:white;text-align:left;min-height:125px;cursor:pointer}
+.card:disabled{opacity:.35;cursor:not-allowed}
+.card strong{display:block;color:#59dcfa;font-size:14px;margin-bottom:9px}
+.card .cost{float:right;color:#ffd36a}
+.card small{color:#b4c6dc;line-height:1.5}
+button{font-family:monospace}
+.action{width:100%;padding:14px;border:0;border-radius:8px;background:#147da5;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+.action:disabled{opacity:.4}
+#message{color:#9fe7ff;min-height:42px;line-height:1.6;font-size:13px}
+#result{text-align:center;font-size:23px;color:#ffd36a}
+footer{text-align:center;color:#647b99;font-size:11px;padding:18px}
+</style>
+</head>
+<body>
+<header>
+<h1>STARFALL</h1>
+<div class="sub">HUMANITY VS ARTIFICIAL INTELLIGENCE</div>
+</header>
+<main>
+<div class="panel">
+<h2>PLAYER STATUS</h2>
+<div class="stats">
+<div class="stat">HP<br><b id="hp">80 / 80</b><div class="bar"><div class="fill" id="hpbar"></div></div></div>
+<div class="stat">ENERGY<br><b id="energy">3</b></div>
+<div class="stat">SHIELD<br><b id="shield">0</b></div>
+</div>
+</div>
+<div class="panel enemy">
+<h2>HOSTILE AI : SCOUT-01</h2>
+<div class="stats">
+<div class="stat">ENEMY HP<br><b id="ehp">45 / 45</b><div class="bar"><div class="fill" id="ehpbar"></div></div></div>
+<div class="stat">TURN<br><b id="turn">1</b></div>
+</div>
+<div class="intent" id="intent">敵の予告：攻撃 8</div>
+</div>
+<div class="panel">
+<h2>COMBAT LOG</h2>
+<div id="message">敵AIを確認。カードを選択して攻撃しよう。</div>
+</div>
+<div class="panel">
+<h2>YOUR HAND <span id="handcount"></span></h2>
+<div class="cards" id="cards"></div>
+</div>
+<div class="panel">
+<div class="stats">
+<div class="stat">DRAW<br><b id="draw">10</b></div>
+<div class="stat">DISCARD<br><b id="discard">0</b></div>
+</div>
+<br>
+<button class="action" id="end" onclick="endTurn()">TURN END</button>
+</div>
+<div class="panel">
+<div id="result">MISSION ACTIVE</div>
+<button class="action" onclick="restart()">RESTART MISSION</button>
+</div>
+</main>
+<footer>STARFALL DEMO 0.1 / HUMAN RESISTANCE</footer>
+<script>
+const templates=[
+{name:"LASER SHOT",cost:1,type:"attack",value:8,desc:"敵に8ダメージ"},
+{name:"LASER SHOT",cost:1,type:"attack",value:8,desc:"敵に8ダメージ"},
+{name:"HEAVY BLAST",cost:2,type:"attack",value:17,desc:"敵に17ダメージ"},
+{name:"ENERGY SHIELD",cost:1,type:"defend",value:9,desc:"シールドを9獲得"},
+{name:"ENERGY SHIELD",cost:1,type:"defend",value:9,desc:"シールドを9獲得"},
+{name:"REPAIR KIT",cost:1,type:"heal",value:5,desc:"HPを5回復"},
+{name:"HACKING PULSE",cost:1,type:"hack",value:5,desc:"敵の次の攻撃を5弱体化"},
+{name:"OVERLOAD",cost:2,type:"attack",value:22,desc:"敵に22ダメージ"}
+];
+let hp,enemyHp,energy,shield,turn,hand,deck,discard,weak,finished;
+const $=id=>document.getElementById(id);
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+function drawCards(n){
+ for(let i=0;i<n;i++){
+  if(deck.length===0){
+   if(discard.length===0)break;
+   deck=shuffle(discard);discard=[];
+  }
+  hand.push(deck.pop());
+ }
+}
+function start(){
+ hp=80;enemyHp=45;energy=3;shield=0;turn=1;
+ hand=[];deck=shuffle([...templates]);discard=[];
+ weak=0;finished=false;
+ drawCards(5);
+ log("戦闘開始。敵AIの行動を確認しよう。");
+ render();
+}
+function log(t){$("message").textContent=t;}
+function play(i){
+ if(finished)return;
+ const c=hand[i];
+ if(!c||energy<c.cost)return;
+ energy-=c.cost;
+ if(c.type==="attack"){
+  enemyHp=Math.max(0,enemyHp-c.value);
+  log(c.name+"！ 敵に"+c.value+"ダメージ！");
+ }else if(c.type==="defend"){
+  shield+=c.value;
+  log("シールドを"+c.value+"獲得！");
+ }else if(c.type==="heal"){
+  const before=hp;hp=Math.min(80,hp+c.value);
+  log("HPを"+(hp-before)+"回復！");
+ }else if(c.type==="hack"){
+  weak+=c.value;
+  log("ハッキング成功！敵の攻撃を弱体化！");
+ }
+ discard.push(hand.splice(i,1)[0]);
+ if(enemyHp<=0){
+  finished=true;
+  $("result").textContent="VICTORY!";
+  log("敵AIを撃破！ミッション成功！");
+ }
+ render();
+}
+function endTurn(){
+ if(finished)return;
+ discard.push(...hand);hand=[];
+ let damage=Math.max(0,8-weak);
+ weak=0;
+ let blocked=Math.min(shield,damage);
+ shield-=blocked;
+ damage-=blocked;
+ hp=Math.max(0,hp-damage);
+ log("敵の攻撃！シールドが"+blocked+"防ぎ、HPに"+damage+"ダメージ！");
+ if(hp<=0){
+  finished=true;
+  $("result").textContent="MISSION FAILED";
+  render();return;
+ }
+ turn++;
+ energy=3;
+ drawCards(5);
+ render();
+}
+function render(){
+ $("hp").textContent=hp+" / 80";
+ $("hpbar").style.width=(hp/80*100)+"%";
+ $("energy").textContent=energy;
+ $("shield").textContent=shield;
+ $("ehp").textContent=enemyHp+" / 45";
+ $("ehpbar").style.width=(enemyHp/45*100)+"%";
+ $("turn").textContent=turn;
+ $("intent").textContent="敵の予告：攻撃 "+Math.max(0,8-weak);
+ $("draw").textContent=deck.length;
+ $("discard").textContent=discard.length;
+ $("handcount").textContent="("+hand.length+"枚)";
+ $("cards").innerHTML="";
+ hand.forEach((c,i)=>{
+  const b=document.createElement("button");
+  b.className="card";
+  b.disabled=finished||energy<c.cost;
+  b.innerHTML="<span class='cost'>"+c.cost+" EP</span><strong>"+c.name+"</strong><small>"+c.desc+"</small>";
+  b.onclick=()=>play(i);
+  $("cards").appendChild(b);
+ });
+ $("end").disabled=finished;
+}
+function restart(){
+ $("result").textContent="MISSION ACTIVE";
+ start();
+}
+start();
+</script>
+</body>
+</html>
