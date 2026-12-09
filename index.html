@@ -3,12 +3,12 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STARFALL - 人類最後の戦い</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STARFALL</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080d18;color:#e8f3ff;font-family:Arial,"Noto Sans JP",sans-serif}
-header{text-align:center;padding:18px 10px;background:#101b30;border-bottom:2px solid #24506d}
+header{text-align:center;padding:18px;background:#101b30;border-bottom:2px solid #24506d}
 h1{margin:0;color:#48dafa;letter-spacing:5px;font-size:28px}
 .sub{color:#849bb8;font-size:11px;margin-top:6px}
 main{max-width:850px;margin:auto;padding:14px}
@@ -20,14 +20,14 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .stat strong{font-size:21px}
 .hp{color:#ff7272}.energy{color:#ffd36b}.shield{color:#65cfff}
 .enemy{background:#0b1424;border:1px solid #35506c;border-radius:8px;padding:14px;text-align:center}
-.enemy-name{font-size:19px;color:#ff9a9a;font-weight:bold;letter-spacing:2px}
+.enemy-name{font-size:19px;color:#ff9a9a;font-weight:bold}
 .enemy-hp{font-size:14px;margin:9px}
 .bar{height:9px;background:#26364b;border-radius:8px;overflow:hidden}
 .fill{height:100%;background:#fa5268;transition:width .2s}
 .intent{color:#ffbd66;margin-top:10px;font-size:13px}
 .status{font-size:12px;color:#a8c8e8;margin-top:7px}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.card{background:linear-gradient(145deg,#182a43,#0c1525);border:1px solid #496783;border-radius:9px;padding:11px;min-height:125px;text-align:left;color:#fff;cursor:pointer}
+.card{background:linear-gradient(145deg,#182a43,#0c1525);border:1px solid #496783;border-radius:9px;padding:11px;min-height:125px;text-align:left;color:white;cursor:pointer}
 .card:disabled{opacity:.38;cursor:not-allowed}
 .card-name{font-weight:bold;color:#71ddff;font-size:14px}
 .card-cost{float:right;color:#ffd36b;font-weight:bold}
@@ -96,7 +96,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 <section class="panel">
 <h2>戦闘ログ</h2>
-<div class="log" id="log">ミッション開始。人類の未来を託す。</div>
+<div class="log" id="log">ミッション開始。</div>
 </section>
 
 <section class="panel hidden" id="rewardPanel">
@@ -132,7 +132,7 @@ const cardPool=[
 {id:"heal2",name:"ナノ修復",cost:1,type:"heal",value:5,rarity:"common",desc:"体力を5回復。"},
 {id:"hack",name:"ハッキングパルス",cost:1,type:"hack",value:5,rarity:"common",desc:"敵の次の攻撃を5弱体化。"},
 {id:"hack2",name:"システム侵入",cost:2,type:"hack",value:10,rarity:"rare",desc:"敵の次の攻撃を10弱体化。"},
-{id:"poison",name:"ウイルス注入",cost:1,type:"poison",value:3,rarity:"uncommon",desc:"敵に3ターンの間、毎ターン3ダメージ。"},
+{id:"poison",name:"ウイルス注入",cost:1,type:"poison",value:3,rarity:"uncommon",desc:"敵に3ターン、毎ターン3ダメージ。"},
 {id:"weak",name:"シグナル妨害",cost:1,type:"weak",value:2,rarity:"uncommon",desc:"敵の次の2回の攻撃を2弱体化。"},
 {id:"draw",name:"戦術スキャン",cost:0,type:"draw",value:2,rarity:"common",desc:"カードを2枚引く。"},
 {id:"energy",name:"パワーセル",cost:0,type:"energy",value:1,rarity:"uncommon",desc:"エネルギーを1獲得。"},
@@ -180,18 +180,24 @@ function log(s){
 }
 function getCard(id){return cardPool.find(c=>c.id===id)}
 function hasGear(effect){return gear.some(g=>g.effect===effect)}
+function rarityName(r){
+ return r==="rare"?"レア":r==="uncommon"?"アンコモン":"コモン";
+}
 
 function startBattle(){
  rewardReady=false;
  const e=stage===3?enemies[5]:shuffle(enemies.slice(0,5))[0];
  enemy={...e,hp:e.hp,maxHp:e.hp};
- enemyShield=0;enemyWeak=0;weakTurns=0;virus=0;shield=0;
+ enemyShield=0;
+ enemyWeak=0;
+ weakTurns=0;
+ virus=0;
+ shield=hasGear("shield")?5:0;
  energy=3+(hasGear("energy")?1:0);
  energyPenalty=0;
  turn=1;
  hand=[];
  discard=[];
- if(hasGear("shield"))shield=5;
  drawCards(5);
  log("敵を確認："+enemy.name);
  render();
@@ -221,8 +227,10 @@ function damageEnemy(amount,ignoreShield=false){
 
 function playCard(index){
  if(gameOver||rewardReady)return;
- const id=hand[index],c=getCard(id);
+ const id=hand[index];
+ const c=getCard(id);
  if(!c||energy<c.cost)return;
+
  energy-=c.cost;
  hand.splice(index,1);
  discard.push(id);
@@ -230,11 +238,11 @@ function playCard(index){
  switch(c.type){
  case "attack":
   damageEnemy(c.value);
-  log(c.name+"："+(c.value+(hasGear("damage")?2:0))+"ダメージ！");
+  log(c.name+"を使用。");
   break;
  case "multi":
   for(let i=0;i<3;i++)damageEnemy(c.value);
-  log(c.name：+"連続攻撃！");
+  log(c.name+"：連続攻撃！");
   break;
  case "defend":
   shield+=c.value;
@@ -251,7 +259,7 @@ function playCard(index){
  case "weak":
   enemyWeak+=c.value;
   weakTurns=2;
-  log("敵の攻撃力を2ターン弱体化！");
+  log("敵の攻撃を2回弱体化！");
   break;
  case "poison":
   virus=c.value;
@@ -280,26 +288,27 @@ function playCard(index){
   log("反撃システム作動！");
   break;
  }
+
  if(enemy.hp<=0){winBattle();return}
  render();
 }
 
 function enemyAttack(base){
- let dmg=Math.max(0,base-enemyWeak);
- enemyWeak=0;
+ let reduction=enemyWeak;
+ if(weakTurns>0)weakTurns--;
+ else enemyWeak=0;
+
+ let dmg=Math.max(0,base-reduction);
  const blocked=Math.min(shield,dmg);
  shield-=blocked;
  dmg-=blocked;
  hp=Math.max(0,hp-dmg);
  log("敵の攻撃："+dmg+"ダメージ。シールド防御："+blocked);
- if(weakTurns>0){
-  weakTurns--;
-  if(weakTurns===0)enemyWeak=0;
- }
 }
 
 function endTurn(){
  if(gameOver||rewardReady)return;
+
  discard.push(...hand);
  hand=[];
 
@@ -310,22 +319,22 @@ function endTurn(){
  }
  if(enemy.hp<=0){winBattle();return}
 
- if(enemy.kind==="guard"||enemy.kind==="elite"||enemy.kind==="boss"){
-  if(enemy.kind==="boss"&&turn%3===0){
-   enemyAttack(Math.ceil(enemy.attack/2));
-   if(hp>0)enemyAttack(Math.ceil(enemy.attack/2));
-  }else if(turn%2===0){
-   enemyShield+=enemy.kind==="boss"?12:9;
-   log(enemy.name+"が防御シールドを展開！");
-  }else{
-   enemyAttack(enemy.attack);
-  }
+ if(enemy.kind==="boss"&&turn%3===0){
+  enemyAttack(Math.ceil(enemy.attack/2));
+  if(hp>0)enemyAttack(Math.ceil(enemy.attack/2));
+ }else if(
+  (enemy.kind==="guard"||enemy.kind==="elite"||enemy.kind==="boss")
+  &&turn%2===0
+ ){
+  enemyShield+=enemy.kind==="boss"?12:9;
+  log(enemy.name+"が防御シールドを展開！");
  }else if(enemy.kind==="hack"&&turn%2===0){
   log(enemy.name+"がシステムを妨害！次ターンのエネルギー-1。");
   energyPenalty=1;
  }else{
   enemyAttack(enemy.attack);
  }
+
  if(hp<=0){finish(false);return}
 
  turn++;
@@ -348,28 +357,33 @@ function winBattle(){
 
 function showRewards(){
  document.getElementById("rewardPanel").classList.remove("hidden");
+
  const choices=shuffle(cardPool.slice()).slice(0,3);
  document.getElementById("cardRewards").innerHTML=choices.map(c=>
- `<button class="reward" onclick="chooseCard('${c.id}')"><strong>${c.name}</strong>${c.desc}<div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div></button>`
+ `<button class="reward" onclick="chooseCard('${c.id}')">
+ <strong>${c.name}</strong>${c.desc}
+ <div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div>
+ </button>`
  ).join("");
+
  const gs=shuffle(gearPool.filter(g=>!hasGear(g.effect))).slice(0,3);
  document.getElementById("equipmentRewards").innerHTML=gs.map(g=>
- `<button class="reward" onclick="chooseGear('${g.effect}')"><strong class="equipment">${g.name}</strong>${g.desc}</button>`
+ `<button class="reward" onclick="chooseGear('${g.effect}')">
+ <strong class="equipment">${g.name}</strong>${g.desc}
+ </button>`
  ).join("")||"<div>獲得可能な装備はありません。</div>";
+
  selectedCard=false;
  selectedGear=false;
  document.getElementById("continueButton").disabled=true;
-}
-
-function rarityName(r){
- return r==="rare"?"レア":r==="uncommon"?"アンコモン":"コモン";
 }
 
 function chooseCard(id){
  if(selectedCard)return;
  deck.push(id);
  selectedCard=true;
- document.getElementById("cardRewards").innerHTML="<p>獲得カード："+getCard(id).name+"</p>";
+ document.getElementById("cardRewards").innerHTML=
+ "<p>獲得カード："+getCard(id).name+"</p>";
  updateContinue();
 }
 
@@ -378,19 +392,21 @@ function chooseGear(effect){
  const g=gearPool.find(x=>x.effect===effect);
  gear.push(g);
  selectedGear=true;
- document.getElementById("equipmentRewards").innerHTML="<p>獲得装備："+g.name+"</p>";
+ document.getElementById("equipmentRewards").innerHTML=
+ "<p>獲得装備："+g.name+"</p>";
  updateContinue();
 }
 
 function updateContinue(){
- document.getElementById("continueButton").disabled=!(selectedCard&&selectedGear);
+ document.getElementById("continueButton").disabled=
+ !(selectedCard&&selectedGear);
 }
 
 function continueMission(){
  if(!selectedCard||!selectedGear)return;
  document.getElementById("rewardPanel").classList.add("hidden");
 
- // 全カードを保持して次のステージへ
+ // 山札・手札・捨て札をすべて保持して合流
  deck=shuffle(deck.concat(hand,discard));
  hand=[];
  discard=[];
@@ -404,7 +420,8 @@ function finish(won){
  rewardReady=false;
  document.getElementById("rewardPanel").classList.add("hidden");
  document.getElementById("endPanel").classList.remove("hidden");
- document.getElementById("endTitle").textContent=won?"ミッション成功！":"ミッション失敗";
+ document.getElementById("endTitle").textContent=
+ won?"ミッション成功！":"ミッション失敗";
  document.getElementById("endMessage").textContent=won?
  "NEXUSコアを破壊した。人類に未来が戻った。":
  "部隊は全滅した。しかし戦いはまだ終わらない。";
@@ -412,10 +429,22 @@ function finish(won){
 }
 
 function restart(){
- hp=80;maxHp=80;energy=3;shield=0;stage=1;
- deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
- hand=[];discard=[];gear=[];logLines=[];
- gameOver=false;rewardReady=false;energyPenalty=0;
+ hp=80;
+ maxHp=80;
+ energy=3;
+ shield=0;
+ stage=1;
+ deck=shuffle([
+ "strike","strike","strike","strike2",
+ "guard","guard","heal2","hack","draw","counter"
+ ]);
+ hand=[];
+ discard=[];
+ gear=[];
+ logLines=[];
+ gameOver=false;
+ rewardReady=false;
+ energyPenalty=0;
  document.getElementById("endPanel").classList.add("hidden");
  document.getElementById("rewardPanel").classList.add("hidden");
  log("新しいミッションを開始！");
@@ -424,9 +453,14 @@ function restart(){
 
 function showDeck(){
  const counts={};
- deck.concat(hand,discard).forEach(id=>counts[id]=(counts[id]||0)+1);
- const lines=Object.entries(counts).map(([id,n])=>getCard(id).name+" × "+n);
- alert("デッキ内容\n\n"+lines.join("\n")+"\n\n合計："+(deck.length+hand.length+discard.length)+"枚");
+ deck.concat(hand,discard).forEach(id=>{
+  counts[id]=(counts[id]||0)+1;
+ });
+ const lines=Object.entries(counts).map(([id,n])=>
+ getCard(id).name+" × "+n
+ );
+ alert("デッキ内容\n\n"+lines.join("\n")+
+ "\n\n合計："+(deck.length+hand.length+discard.length)+"枚");
 }
 
 function render(){
@@ -434,14 +468,24 @@ function render(){
  document.getElementById("energy").textContent=energy;
  document.getElementById("shield").textContent=shield;
  document.getElementById("stage").textContent="ステージ "+stage+" / 3";
- document.getElementById("deckCount").textContent="山札 "+deck.length+" // 捨て札 "+discard.length;
+ document.getElementById("deckCount").textContent=
+ "山札 "+deck.length+" // 捨て札 "+discard.length;
 
  if(enemy){
   document.getElementById("enemyName").textContent=enemy.name;
-  document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // シールド "+enemyShield:"");
-  document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
+  document.getElementById("enemyHp").textContent=
+  enemy.hp+" / "+enemy.maxHp+" HP"+
+  (enemyShield?" // シールド "+enemyShield:"");
+  document.getElementById("enemyBar").style.width=
+  (enemy.hp/enemy.maxHp*100)+"%";
+
   let intent;
-  if((enemy.kind==="guard"||enemy.kind==="elite"||enemy.kind==="boss")&&turn%2===0){
+  if(enemy.kind==="boss"&&turn%3===0){
+   intent="連続攻撃 "+enemy.attack;
+  }else if(
+   (enemy.kind==="guard"||enemy.kind==="elite"||enemy.kind==="boss")
+   &&turn%2===0
+  ){
    intent="防御シールド展開";
   }else if(enemy.kind==="hack"&&turn%2===0){
    intent="システム妨害";
@@ -449,22 +493,25 @@ function render(){
    intent="攻撃 "+enemy.attack;
   }
   document.getElementById("intent").textContent="行動予告："+intent;
-  document.getElementById("enemyStatus").textContent=(enemyWeak?"攻撃弱体化 ":"")+(virus?"ウイルス感染中":"");
+  document.getElementById("enemyStatus").textContent=
+  (enemyWeak?"攻撃弱体化 ":"")+(virus?"ウイルス感染中":"");
  }
 
  document.getElementById("hand").innerHTML=hand.map((id,i)=>{
   const c=getCard(id);
   const disabled=energy<c.cost||gameOver||rewardReady;
   return `<button class="card ${c.rarity}" onclick="playCard(${i})" ${disabled?"disabled":""}>
-   <span class="card-name">${c.name}</span>
-   <span class="card-cost">${c.cost} EN</span>
-   <div class="card-desc">${c.desc}</div>
-   <div class="rarity">${rarityName(c.rarity)}</div>
+  <span class="card-name">${c.name}</span>
+  <span class="card-cost">${c.cost} EN</span>
+  <div class="card-desc">${c.desc}</div>
+  <div class="rarity">${rarityName(c.rarity)}</div>
   </button>`;
- }).join("")||"<p class='notice'>手札がありません。ターンを終了してください。</p>";
+ }).join("")||
+ "<p class='notice'>手札がありません。ターンを終了してください。</p>";
 
  document.getElementById("equipment").textContent=gear.length?
  gear.map(g=>g.name+"："+g.desc).join(" / "):"装備なし";
+
  document.getElementById("endButton").disabled=gameOver||rewardReady;
 }
 
