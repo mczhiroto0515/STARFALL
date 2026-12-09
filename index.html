@@ -290,16 +290,21 @@ const enemies=[
 {name:"NEXUSコア",hp:125,attack:13,kind:"boss"}
 ];
 
+
 const gearPool=[
 {name:"照準チップ",desc:"攻撃カードのダメージ+2。",effect:"damage"},
 {name:"反応装甲",desc:"戦闘開始時にシールド5獲得。",effect:"shield"},
 {name:"ナノエンジン",desc:"勝利時に体力を3回復。",effect:"heal"},
-{name:"エネルギーコア",desc:"毎ターンのエネルギー+1。",effect:"energy"}
+{name:"エネルギーコア",desc:"毎ターンのエネルギー+1。",effect:"energy"},
+{name:"戦術プロセッサ",desc:"ハッキングカードの弱体化効果+3。",effect:"hack"},
+{name:"ウイルス増幅器",desc:"ウイルスダメージ+2。",effect:"virus"},
+{name:"防御解析装置",desc:"防御カードのシールド獲得量+3。",effect:"defend"}
 ];
+
 
 let hp=80,maxHp=80,energy=3,shield=0,stage=1,credits=30;
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
-let enemyWeak=0,weakTurns=0,virus=0,turn=1;
+let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
 let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
 let energyPenalty=0;
@@ -353,6 +358,7 @@ function startBattle(enemyIndex=null){
  enemyWeak=0;
  weakTurns=0;
  virus=0;
+ virusDamage=0;
  shield=hasGear("shield")?5:0;
  energy=3+(hasGear("energy")?1:0);
  energyPenalty=0;
@@ -391,11 +397,22 @@ function playCard(index){
   for(let i=0;i<3;i++)damageEnemy(c.value);
   log(c.name+"：連続攻撃！");
   break;
- case "defend":shield+=c.value;log("シールド+"+c.value);break;
+ case "defend":
+  shield+=c.value+(hasGear("defend")?3:0);
+  log("シールドを"+(c.value+(hasGear("defend")?3:0))+"獲得！");
+  break;
  case "heal":hp=Math.min(maxHp,hp+c.value);log("体力を回復。");break;
- case "hack":enemyWeak+=c.value;weakTurns=1;log("敵の攻撃を弱体化！");break;
+ case "hack":
+  enemyWeak+=c.value+(hasGear("hack")?3:0);
+  weakTurns=1;
+  log("敵をハッキング！弱体化："+enemyWeak);
+  break;
  case "weak":enemyWeak+=c.value;weakTurns=2;log("敵の攻撃を2回弱体化！");break;
- case "poison":virus=c.value;log("敵にウイルスを注入！");break;
+ case "poison":
+  virus=3;
+  virusDamage=c.value+(hasGear("virus")?2:0);
+  log("ウイルス感染！毎ターン"+virusDamage+"ダメージ。");
+  break;
  case "draw":drawCards(c.value);log("カードを引いた。");break;
  case "energy":energy+=c.value;log("エネルギー+"+c.value);break;
  case "pierce":damageEnemy(c.value,true);log("装甲を貫通！");break;
@@ -422,11 +439,12 @@ function endTurn(){
  if(gameOver||rewardReady)return;
  discard.push(...hand);
  hand=[];
- if(virus>0){
-  enemy.hp=Math.max(0,enemy.hp-virus);
-  log("ウイルスダメージ："+virus);
+if(virus>0){
+  enemy.hp=Math.max(0,enemy.hp-virusDamage);
+  log("ウイルスダメージ："+virusDamage);
   virus--;
- }
+  if(virus===0)virusDamage=0;
+}
  if(enemy.hp<=0){winBattle();return}
 
  if(enemy.kind==="boss"&&turn%3===0){
