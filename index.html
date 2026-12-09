@@ -305,6 +305,7 @@ const gearPool=[
 let hp=80,maxHp=80,energy=3,shield=0,stage=1,credits=30;
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
 let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
+let hackedTurns=0,stolenAbility=null,enemyActionBlocked=false;
 let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
 let energyPenalty=0;
@@ -359,6 +360,9 @@ function startBattle(enemyIndex=null){
  weakTurns=0;
  virus=0;
  virusDamage=0;
+ hackedTurns=0;
+stolenAbility=null;
+enemyActionBlocked=false;
  shield=hasGear("shield")?5:0;
  energy=3+(hasGear("energy")?1:0);
  energyPenalty=0;
@@ -402,10 +406,29 @@ function playCard(index){
   log("シールドを"+(c.value+(hasGear("defend")?3:0))+"獲得！");
   break;
  case "heal":hp=Math.min(maxHp,hp+c.value);log("体力を回復。");break;
- case "hack":
+case "hack":
   enemyWeak+=c.value+(hasGear("hack")?3:0);
   weakTurns=1;
+  hackedTurns=2;
+  enemyActionBlocked=true;
   log("敵をハッキング！弱体化："+enemyWeak);
+
+  if(enemy.kind==="guard"){
+   stolenAbility="shield";
+   log("敵の防御能力を奪取！");
+  }else if(enemy.kind==="hack"){
+   stolenAbility="energy";
+   log("敵のエネルギー妨害能力を奪取！");
+  }else if(enemy.kind==="elite"){
+   stolenAbility="power";
+   log("敵の攻撃強化能力を奪取！");
+  }else if(enemy.kind==="boss"){
+   stolenAbility="boss";
+   log("NEXUSの特殊能力を奪取！");
+  }else{
+   stolenAbility="attack";
+   log("敵の攻撃能力を奪取！");
+  }
   break;
  case "weak":enemyWeak+=c.value;weakTurns=2;log("敵の攻撃を2回弱体化！");break;
  case "poison":
@@ -424,6 +447,12 @@ function playCard(index){
 }
 
 function enemyAttack(base){
+ if(enemyActionBlocked){
+  enemyActionBlocked=false;
+  log("ハッキング成功！敵の攻撃を阻止！");
+  return;
+ }
+
  let reduction=weakTurns>0?enemyWeak:0;
  if(weakTurns>0)weakTurns--;
  if(weakTurns===0)enemyWeak=0;
@@ -439,29 +468,71 @@ function endTurn(){
  if(gameOver||rewardReady)return;
  discard.push(...hand);
  hand=[];
-if(virus>0){
+
+ if(virus>0){
   enemy.hp=Math.max(0,enemy.hp-virusDamage);
   log("ウイルスダメージ："+virusDamage);
   virus--;
   if(virus===0)virusDamage=0;
-}
+ }
  if(enemy.hp<=0){winBattle();return}
 
- if(enemy.kind==="boss"&&turn%3===0){
-  enemyAttack(Math.ceil(enemy.attack/2));
-  if(hp>0)enemyAttack(Math.ceil(enemy.attack/2));
- }else if(["guard","elite","boss"].includes(enemy.kind)&&turn%2===0){
-  enemyShield+=enemy.kind==="boss"?12:9;
-  log(enemy.name+"が防御シールドを展開！");
- }else if(enemy.kind==="hack"&&turn%2===0){
-  log("敵がシステムを妨害！");
-  energyPenalty=1;
- }else{
-  enemyAttack(enemy.attack);
+ let skipEnemyAction=enemyActionBlocked;
+ let stolenEnergyBonus=0;
+ enemyActionBlocked=false;
+
+ if(skipEnemyAction){
+  log("ハッキング成功！敵の行動を阻止！");
  }
+
+ if(hackedTurns>0&&stolenAbility){
+  switch(stolenAbility){
+   case "shield":
+    shield+=8;
+    log("奪った防御能力を発動！シールド8獲得！");
+    break;
+   case "energy":
+    stolenEnergyBonus=1;
+    log("奪ったエネルギー能力を発動！エネルギー+1！");
+    break;
+   case "power":
+    shield+=5;
+    log("奪った攻撃強化能力を発動！シールド5獲得！");
+    break;
+   case "boss":
+    shield+=10;
+    log("NEXUSの能力を発動！シールド10獲得！");
+    break;
+   case "attack":
+    damageEnemy(8);
+    log("奪った攻撃能力を発動！敵に8ダメージ！");
+    break;
+  }
+
+  hackedTurns--;
+  if(hackedTurns===0)stolenAbility=null;
+ }
+
+ if(enemy.hp<=0){winBattle();return}
+
+ if(!skipEnemyAction){
+  if(enemy.kind==="boss"&&turn%3===0){
+   enemyAttack(Math.ceil(enemy.attack/2));
+   if(hp>0)enemyAttack(Math.ceil(enemy.attack/2));
+  }else if(["guard","elite","boss"].includes(enemy.kind)&&turn%2===0){
+   enemyShield+=enemy.kind==="boss"?12:9;
+   log(enemy.name+"が防御シールドを展開！");
+  }else if(enemy.kind==="hack"&&turn%2===0){
+   log("敵がシステムを妨害！");
+   energyPenalty=1;
+  }else{
+   enemyAttack(enemy.attack);
+  }
+ }
+
  if(hp<=0){finish(false);return}
  turn++;
- energy=Math.max(1,3+(hasGear("energy")?1:0)-energyPenalty);
+ energy=Math.max(1,3+(hasGear("energy")?1:0)+stolenEnergyBonus-energyPenalty);
  energyPenalty=0;
  drawCards(5);
  log("ターン"+turn+"開始。");
