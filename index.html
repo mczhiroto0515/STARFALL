@@ -185,7 +185,9 @@ function rarityName(r){
 }
 
 function startBattle(){
+ gameOver=false;
  rewardReady=false;
+
  const e=stage===3?enemies[5]:shuffle(enemies.slice(0,5))[0];
  enemy={...e,hp:e.hp,maxHp:e.hp};
  enemyShield=0;
@@ -196,9 +198,12 @@ function startBattle(){
  energy=3+(hasGear("energy")?1:0);
  energyPenalty=0;
  turn=1;
+
  hand=[];
  discard=[];
+
  drawCards(5);
+
  log("敵を確認："+enemy.name);
  render();
 }
