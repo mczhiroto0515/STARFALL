@@ -434,21 +434,34 @@ function restart(){
  energy=3;
  shield=0;
  stage=1;
+
+ // 初期デッキを作成してシャッフル
  deck=shuffle([
- "strike","strike","strike","strike2",
- "guard","guard","heal2","hack","draw","counter"
+  "strike","strike","strike","strike2",
+  "guard","guard","heal2","hack","draw","counter"
  ]);
+
+ // 手札と捨て札を初期化
  hand=[];
  discard=[];
  gear=[];
+
  logLines=[];
  gameOver=false;
  rewardReady=false;
  energyPenalty=0;
+
+ selectedCard=false;
+ selectedGear=false;
+
  document.getElementById("endPanel").classList.add("hidden");
  document.getElementById("rewardPanel").classList.add("hidden");
- log("新しいミッションを開始！");
+
+ // 戦闘開始時にカードを5枚配る
  startBattle();
+
+ // 配布結果を画面に反映
+ render();
 }
 
 function showDeck(){
