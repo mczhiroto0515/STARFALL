@@ -229,6 +229,20 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 </section>
 </div>
 
+<!-- カード融合画面 -->
+<div class="screen" id="fusionScreen">
+ <section class="panel">
+  <h2>カード融合施設</h2>
+  <p class="notice">同じカードを2枚選択して、新たなカードへ進化させよう。</p>
+  <div class="reward-grid" id="fusionCards"></div>
+  <p id="fusionMessage" class="notice">融合するカードを選択してください。</p>
+  <div class="actions">
+   <button onclick="confirmFusion()" id="fusionButton" disabled>カードを融合する</button>
+   <button class="secondary" onclick="fusionLeave()">施設を出る</button>
+  </div>
+ </section>
+</div>
+
 <!-- 結果画面 -->
 <div class="screen" id="endScreen">
 <section class="panel">
@@ -507,6 +521,7 @@ function continueMission(){
 }
 
 
+
 function openMap(){
  const nodes=[
   {type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
@@ -523,7 +538,10 @@ function openMap(){
    {type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"}
   ];
  }else{
-  choices=shuffle(nodes).slice(0,3);
+  choices=[
+   {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
+   ...shuffle(nodes).slice(0,3)
+  ];
  }
 
  document.getElementById("mapProgress").textContent=
@@ -539,8 +557,12 @@ function openMap(){
 }
 
 
+
+
 function chooseMapNode(type){
- if(type==="rest"){
+ if(type==="fusion"){
+  openFusion();
+ }else if(type==="rest"){
   hp=Math.min(maxHp,hp+15);
   log("休憩地点で体力を15回復！");
   startBattle();
@@ -557,6 +579,7 @@ function chooseMapNode(type){
   startBattle();
  }
 }
+
 
 function openShop(){
  showScreen("shopScreen");
@@ -623,6 +646,100 @@ function restart(){
  selectedCard=false;selectedGear=false;
  log("新しいミッションを開始！");
  startBattle();
+}
+
+let fusionSelection=[];
+
+function openFusion(){
+ fusionSelection=[];
+ document.getElementById("fusionMessage").textContent=
+ "融合する同じカードを2枚選択してください。";
+
+ document.getElementById("fusionButton").disabled=true;
+
+ const counts={};
+ deck.forEach(id=>{
+  counts[id]=(counts[id]||0)+1;
+ });
+
+ const cards=Object.entries(counts).filter(([id,n])=>n>=2);
+
+ document.getElementById("fusionCards").innerHTML=cards.map(([id,n])=>{
+  const c=getCard(id);
+  return `<button class="reward" onclick="selectFusion('${id}')">
+  <strong>${c.name}</strong>
+  所持数：${n}枚
+  <div class="rarity">${c.desc}</div>
+  </button>`;
+ }).join("")||"<p class='notice'>融合できるカードがありません。</p>";
+
+ showScreen("fusionScreen");
+}
+
+
+function selectFusion(id){
+ if(fusionSelection.length>=2)return;
+
+ fusionSelection.push(id);
+
+ document.getElementById("fusionMessage").textContent=
+ "選択中："+getCard(id).name+"（"+fusionSelection.length+"/2）";
+
+ if(fusionSelection.length===2){
+  if(fusionSelection[0]!==fusionSelection[1]){
+   fusionSelection=[];
+   document.getElementById("fusionMessage").textContent=
+   "同じカードを2枚選択してください。";
+   return;
+  }
+
+  document.getElementById("fusionButton").disabled=false;
+ }
+}
+
+
+
+function confirmFusion(){
+ if(fusionSelection.length!==2)return;
+
+ const id=fusionSelection[0];
+ if(fusionSelection[1]!==id)return;
+
+ const index1=deck.indexOf(id);
+ const index2=deck.indexOf(id,index1+1);
+
+ if(index1<0||index2<0)return;
+
+ deck.splice(index2,1);
+ deck.splice(index1,1);
+
+ const c=getCard(id);
+ const evolved={
+  ...c,
+  id:"evolved_"+id,
+  name:"進化："+c.name,
+  cost:Math.max(0,c.cost-1),
+  value:c.type==="multi"?c.value+2:c.value*2+4,
+  rarity:"rare",
+  desc:"融合強化：効果が大幅に上昇。"
+ };
+
+ cardPool.push(evolved);
+ deck.push(evolved.id);
+
+ document.getElementById("fusionCards").innerHTML="";
+ document.getElementById("fusionMessage").textContent=
+ "融合成功！ "+evolved.name+"を獲得！";
+
+ fusionSelection=[];
+ document.getElementById("fusionButton").disabled=true;
+
+ updateStatus();
+}
+
+
+function fusionLeave(){
+ openMap();
 }
 
 function showDeck(){
