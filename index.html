@@ -3,100 +3,187 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>STARFALL</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#e5efff;font-family:monospace}
-header{text-align:center;padding:22px;background:#101a2c;border-bottom:2px solid #36bde5}
-h1{color:#48dafa;letter-spacing:5px;margin:0;font-size:30px}
-.sub{color:#849bb8;font-size:11px;margin-top:7px}
-main{max-width:750px;margin:auto;padding:16px}
-.panel{background:#111c2e;border:1px solid #29445f;border-radius:12px;padding:15px;margin-bottom:14px}
+body{margin:0;background:#080d18;color:#e8f3ff;font-family:Arial,"Noto Sans JP",sans-serif}
+header{text-align:center;padding:18px 10px;background:#101b30;border-bottom:2px solid #24506d}
+h1{margin:0;color:#48dafa;letter-spacing:5px;font-size:28px}
+.sub{color:#849bb8;font-size:11px;margin-top:6px}
+main{max-width:850px;margin:auto;padding:14px}
+.panel{background:#111c2e;border:1px solid #29445f;border-radius:10px;padding:13px;margin-bottom:12px}
 h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
-.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.stat{background:#080f1c;padding:10px;border-radius:7px;flex:1;text-align:center;font-size:13px}
-.bar{height:9px;background:#28364b;border-radius:8px;margin-top:7px;overflow:hidden}
-.fill{height:100%;background:#42d8a0;transition:width .2s}
-.enemy .fill{background:#fa5268}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#080f1d;padding:10px;border-radius:7px;text-align:center}
+.stat small{display:block;color:#8ca6c4;font-size:11px}
+.stat strong{font-size:21px}
+.hp{color:#ff7272}.energy{color:#ffd36b}.shield{color:#65cfff}
+.enemy{background:#0b1424;border:1px solid #35506c;border-radius:8px;padding:14px;text-align:center}
+.enemy-name{font-size:19px;color:#ff9a9a;font-weight:bold;letter-spacing:2px}
+.enemy-hp{font-size:14px;margin:9px}
+.bar{height:9px;background:#26364b;border-radius:8px;overflow:hidden}
+.fill{height:100%;background:#fa5268;transition:width .2s}
 .intent{color:#ffbd66;margin-top:10px;font-size:13px}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.card{background:linear-gradient(145deg,#172b43,#101827);border:1px solid #4a7898;border-radius:10px;padding:12px;color:white;text-align:left;min-height:125px;cursor:pointer}
-.card:disabled{opacity:.35;cursor:not-allowed}
-.card strong{display:block;color:#59dcfa;font-size:14px;margin-bottom:9px}
-.card .cost{float:right;color:#ffd36a}
-.card small{color:#b4c6dc;line-height:1.5}
-button{font-family:monospace}
-.action{width:100%;padding:14px;border:0;border-radius:8px;background:#147da5;color:white;font-size:15px;font-weight:bold;cursor:pointer}
-.action:disabled{opacity:.4}
-#message{color:#9fe7ff;min-height:42px;line-height:1.6;font-size:13px}
-#result{text-align:center;font-size:23px;color:#ffd36a}
-footer{text-align:center;color:#647b99;font-size:11px;padding:18px}
+.status{font-size:12px;color:#a8c8e8;margin-top:7px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.card{background:linear-gradient(145deg,#182a43,#0c1525);border:1px solid #496783;border-radius:9px;padding:11px;min-height:125px;text-align:left;color:#fff;cursor:pointer}
+.card:disabled{opacity:.38;cursor:not-allowed}
+.card-name{font-weight:bold;color:#71ddff;font-size:14px}
+.card-cost{float:right;color:#ffd36b;font-weight:bold}
+.card-desc{font-size:12px;color:#c0d0e2;margin-top:12px;line-height:1.5}
+.rarity{font-size:10px;margin-top:8px;color:#9db2ca}
+.common{border-color:#496783}.uncommon{border-color:#42c99a}.rare{border-color:#d6a2ff}
+button{border:0;border-radius:8px;padding:12px 15px;background:#167da0;color:white;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{opacity:.35}
+.secondary{background:#34465e}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.log{font-size:12px;color:#a9bdd5;line-height:1.7;max-height:100px;overflow:auto}
+.reward-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.reward{background:#14243a;border:1px solid #41617e;border-radius:8px;padding:12px;color:white;text-align:left;min-height:100px}
+.reward strong{display:block;color:#70ddff;margin-bottom:8px}
+.equipment{color:#e0b4ff}
+.hidden{display:none}
+.notice{color:#ffd36b;font-size:12px}
+footer{text-align:center;color:#607994;font-size:10px;padding:18px}
+@media(min-width:600px){.cards{grid-template-columns:repeat(3,1fr)}.reward-grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
 <header>
 <h1>STARFALL</h1>
-<div class="sub">HUMANITY VS ARTIFICIAL INTELLIGENCE</div>
+<div class="sub">HUMANITY'S LAST STAND // BUILD 0.2</div>
 </header>
 <main>
-<div class="panel">
-<h2>PLAYER STATUS</h2>
+<section class="panel">
+<h2>MISSION STATUS</h2>
 <div class="stats">
-<div class="stat">HP<br><b id="hp">80 / 80</b><div class="bar"><div class="fill" id="hpbar"></div></div></div>
-<div class="stat">ENERGY<br><b id="energy">3</b></div>
-<div class="stat">SHIELD<br><b id="shield">0</b></div>
+<div class="stat"><small>PLAYER HP</small><strong class="hp" id="hp">80 / 80</strong></div>
+<div class="stat"><small>ENERGY</small><strong class="energy" id="energy">3</strong></div>
+<div class="stat"><small>SHIELD</small><strong class="shield" id="shield">0</strong></div>
 </div>
+<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:#9cb4d0">
+<span id="stage">STAGE 1 / 3</span><span id="deckCount">DECK 0</span>
 </div>
-<div class="panel enemy">
-<h2>HOSTILE AI : SCOUT-01</h2>
-<div class="stats">
-<div class="stat">ENEMY HP<br><b id="ehp">45 / 45</b><div class="bar"><div class="fill" id="ehpbar"></div></div></div>
-<div class="stat">TURN<br><b id="turn">1</b></div>
+</section>
+
+<section class="panel">
+<h2>HOSTILE UNIT</h2>
+<div class="enemy">
+<div class="enemy-name" id="enemyName">SCOUT-01</div>
+<div class="enemy-hp" id="enemyHp">45 / 45 HP</div>
+<div class="bar"><div class="fill" id="enemyBar" style="width:100%"></div></div>
+<div class="intent" id="intent">INTENT: ATTACK 8</div>
+<div class="status" id="enemyStatus"></div>
 </div>
-<div class="intent" id="intent">敵の予告：攻撃 8</div>
+</section>
+
+<section class="panel">
+<h2>YOUR HAND</h2>
+<div class="cards" id="hand"></div>
+<div class="actions" style="margin-top:12px">
+<button class="secondary" onclick="endTurn()" id="endButton">END TURN</button>
+<button class="secondary" onclick="showDeck()">DECK INFO</button>
 </div>
-<div class="panel">
+</section>
+
+<section class="panel">
+<h2>EQUIPMENT</h2>
+<div id="equipment" class="equipment">No equipment equipped.</div>
+</section>
+
+<section class="panel">
 <h2>COMBAT LOG</h2>
-<div id="message">敵AIを確認。カードを選択して攻撃しよう。</div>
+<div class="log" id="log">Mission started. Good luck, soldier.</div>
+</section>
+
+<section class="panel hidden" id="rewardPanel">
+<h2>MISSION REWARD</h2>
+<p class="notice">Choose one card to add to your deck.</p>
+<div class="reward-grid" id="cardRewards"></div>
+<h2 style="margin-top:18px">EQUIPMENT SUPPLY</h2>
+<p class="notice">Choose one piece of equipment.</p>
+<div class="reward-grid" id="equipmentRewards"></div>
+<div class="actions" style="margin-top:12px">
+<button onclick="continueMission()" id="continueButton" disabled>CONTINUE MISSION</button>
 </div>
-<div class="panel">
-<h2>YOUR HAND <span id="handcount"></span></h2>
-<div class="cards" id="cards"></div>
-</div>
-<div class="panel">
-<div class="stats">
-<div class="stat">DRAW<br><b id="draw">10</b></div>
-<div class="stat">DISCARD<br><b id="discard">0</b></div>
-</div>
-<br>
-<button class="action" id="end" onclick="endTurn()">TURN END</button>
-</div>
-<div class="panel">
-<div id="result">MISSION ACTIVE</div>
-<button class="action" onclick="restart()">RESTART MISSION</button>
-</div>
+</section>
+
+<section class="panel hidden" id="endPanel">
+<h2 id="endTitle">MISSION COMPLETE</h2>
+<p id="endMessage"></p>
+<button onclick="restart()">NEW MISSION</button>
+</section>
 </main>
-<footer>STARFALL DEMO 0.1 / HUMAN RESISTANCE</footer>
+<footer>STARFALL // HUMANITY WILL NOT FALL</footer>
+
 <script>
-const templates=[
-{name:"LASER SHOT",cost:1,type:"attack",value:8,desc:"敵に8ダメージ"},
-{name:"LASER SHOT",cost:1,type:"attack",value:8,desc:"敵に8ダメージ"},
-{name:"HEAVY BLAST",cost:2,type:"attack",value:17,desc:"敵に17ダメージ"},
-{name:"ENERGY SHIELD",cost:1,type:"defend",value:9,desc:"シールドを9獲得"},
-{name:"ENERGY SHIELD",cost:1,type:"defend",value:9,desc:"シールドを9獲得"},
-{name:"REPAIR KIT",cost:1,type:"heal",value:5,desc:"HPを5回復"},
-{name:"HACKING PULSE",cost:1,type:"hack",value:5,desc:"敵の次の攻撃を5弱体化"},
-{name:"OVERLOAD",cost:2,type:"attack",value:22,desc:"敵に22ダメージ"}
+const cardPool = [
+{id:"strike",name:"LASER SHOT",cost:1,type:"attack",value:7,rarity:"common",desc:"Deal 7 damage."},
+{id:"strike2",name:"HEAVY BLAST",cost:2,type:"attack",value:15,rarity:"common",desc:"Deal 15 damage."},
+{id:"strike3",name:"RAPID FIRE",cost:1,type:"multi",value:4,rarity:"uncommon",desc:"Deal 4 damage three times."},
+{id:"strike4",name:"PLASMA EDGE",cost:2,type:"attack",value:19,rarity:"rare",desc:"Deal 19 damage."},
+{id:"guard",name:"ENERGY SHIELD",cost:1,type:"defend",value:8,rarity:"common",desc:"Gain 8 shield."},
+{id:"guard2",name:"FORTRESS",cost:2,type:"defend",value:17,rarity:"uncommon",desc:"Gain 17 shield."},
+{id:"guard3",name:"EMERGENCY BARRIER",cost:0,type:"defend",value:5,rarity:"uncommon",desc:"Gain 5 shield."},
+{id:"heal",name:"REPAIR KIT",cost:2,type:"heal",value:10,rarity:"uncommon",desc:"Restore 10 HP."},
+{id:"heal2",name:"NANO REPAIR",cost:1,type:"heal",value:5,rarity:"common",desc:"Restore 5 HP."},
+{id:"hack",name:"HACKING PULSE",cost:1,type:"hack",value:5,rarity:"common",desc:"Reduce the next enemy attack by 5."},
+{id:"hack2",name:"SYSTEM OVERRIDE",cost:2,type:"hack",value:10,rarity:"rare",desc:"Reduce the next enemy attack by 10."},
+{id:"poison",name:"VIRUS INJECTION",cost:1,type:"poison",value:3,rarity:"uncommon",desc:"Apply 3 virus damage for 3 turns."},
+{id:"weak",name:"SIGNAL JAMMER",cost:1,type:"weak",value:2,rarity:"uncommon",desc:"Reduce enemy attacks by 2 for 2 turns."},
+{id:"draw",name:"TACTICAL SCAN",cost:0,type:"draw",value:2,rarity:"common",desc:"Draw 2 cards."},
+{id:"energy",name:"POWER CELL",cost:0,type:"energy",value:1,rarity:"uncommon",desc:"Gain 1 energy this turn."},
+{id:"pierce",name:"ARMOR BREAKER",cost:2,type:"pierce",value:13,rarity:"rare",desc:"Deal 13 damage, ignoring shield."},
+{id:"drain",name:"ENERGY DRAIN",cost:1,type:"drain",value:6,rarity:"uncommon",desc:"Deal 6 damage and gain 4 shield."},
+{id:"overload",name:"OVERLOAD",cost:3,type:"attack",value:27,rarity:"rare",desc:"Deal 27 damage."},
+{id:"repair",name:"FIELD PATCH",cost:1,type:"heal",value:8,rarity:"rare",desc:"Restore 8 HP."},
+{id:"counter",name:"COUNTER MATRIX",cost:1,type:"counter",value:6,rarity:"uncommon",desc:"Gain 6 shield and deal 6 damage."}
 ];
-let hp,enemyHp,energy,shield,turn,hand,deck,discard,weak,finished;
-const $=id=>document.getElementById(id);
+
+const enemies = [
+{name:"SCOUT-01",hp:42,attack:8,kind:"attack"},
+{name:"GUARDIAN-02",hp:58,attack:7,kind:"guard"},
+{name:"HACKER-03",hp:48,attack:9,kind:"hack"},
+{name:"ASSAULT-04",hp:65,attack:11,kind:"attack"},
+{name:"ELITE SENTINEL",hp:78,attack:10,kind:"elite"},
+{name:"NEXUS CORE",hp:125,attack:13,kind:"boss"}
+];
+
+const gearPool = [
+{name:"TARGETING CHIP",desc:"+2 damage to all attack cards.",effect:"damage"},
+{name:"REACTIVE ARMOR",desc:"Start each battle with 5 shield.",effect:"shield"},
+{name:"NANO ENGINE",desc:"Restore 3 HP after each victory.",effect:"heal"},
+{name:"ENERGY CORE",desc:"Start each battle with 1 extra energy.",effect:"energy"}
+];
+
+let hp=80,maxHp=80,energy=3,shield=0,stage=1;
+let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
+let enemyWeak=0,virus=0,turn=1,gameOver=false,rewardReady=false;
+let gear=[],logLines=[],selectedCard=false,selectedGear=false;
+
 function shuffle(a){
- for(let i=a.length-1;i>0;i--){
-  let j=Math.floor(Math.random()*(i+1));
-  [a[i],a[j]]=[a[j],a[i]];
- }
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  return a;
+}
+function log(s){
+ logLines.unshift(s);
+ logLines=logLines.slice(0,8);
+ document.getElementById("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("");
+}
+function getCard(id){return cardPool.find(c=>c.id===id)}
+function hasGear(effect){return gear.some(g=>g.effect===effect)}
+function startBattle(){
+ const e=stage===3?enemies[5]:shuffle(enemies.slice(0,5))[0];
+ enemy={...e,hp:e.hp,maxHp:e.hp};
+ enemyShield=0;enemyWeak=0;virus=0;shield=0;
+ energy=3+(hasGear("energy")?1:0);turn=1;
+ if(hasGear("shield"))shield+=5;
+ hand=[];discard=[];gameOver=false;
+ drawCards(5);
+ log("HOSTILE CONTACT: "+enemy.name);
+ render();
 }
 function drawCards(n){
  for(let i=0;i<n;i++){
@@ -104,92 +191,176 @@ function drawCards(n){
    if(discard.length===0)break;
    deck=shuffle(discard);discard=[];
   }
-  hand.push(deck.pop());
+  if(deck.length)hand.push(deck.pop());
  }
 }
-function start(){
- hp=80;enemyHp=45;energy=3;shield=0;turn=1;
- hand=[];deck=shuffle([...templates]);discard=[];
- weak=0;finished=false;
- drawCards(5);
- log("戦闘開始。敵AIの行動を確認しよう。");
- render();
+function damageEnemy(amount,ignoreShield=false){
+ amount+=hasGear("damage")?2:0;
+ if(!ignoreShield){
+  let blocked=Math.min(enemyShield,amount);
+  enemyShield-=blocked;amount-=blocked;
+ }
+ enemy.hp=Math.max(0,enemy.hp-amount);
 }
-function log(t){$("message").textContent=t;}
-function play(i){
- if(finished)return;
- const c=hand[i];
+function playCard(index){
+ if(gameOver||rewardReady)return;
+ const id=hand[index],c=getCard(id);
  if(!c||energy<c.cost)return;
- energy-=c.cost;
- if(c.type==="attack"){
-  enemyHp=Math.max(0,enemyHp-c.value);
-  log(c.name+"！ 敵に"+c.value+"ダメージ！");
- }else if(c.type==="defend"){
-  shield+=c.value;
-  log("シールドを"+c.value+"獲得！");
- }else if(c.type==="heal"){
-  const before=hp;hp=Math.min(80,hp+c.value);
-  log("HPを"+(hp-before)+"回復！");
- }else if(c.type==="hack"){
-  weak+=c.value;
-  log("ハッキング成功！敵の攻撃を弱体化！");
+ energy-=c.cost;hand.splice(index,1);discard.push(id);
+ switch(c.type){
+ case "attack":damageEnemy(c.value);log(c.name+" dealt "+(c.value+(hasGear("damage")?2:0))+" damage.");break;
+ case "multi":
+  for(let i=0;i<3;i++)damageEnemy(c.value);
+  log(c.name+" fired three shots.");break;
+ case "defend":shield+=c.value;log("Shield +" + c.value);break;
+ case "heal":hp=Math.min(maxHp,hp+c.value);log("HP restored by "+c.value);break;
+ case "hack":enemyWeak+=c.value;log("Enemy attack weakened.");break;
+ case "weak":enemyWeak+=c.value;log("Signal jammer active.");break;
+ case "poison":virus+=c.value;log("Virus injected into enemy.");break;
+ case "draw":drawCards(c.value);log("Tactical scan: drew "+c.value+" cards.");break;
+ case "energy":energy+=c.value;log("Energy +" + c.value);break;
+ case "pierce":damageEnemy(c.value,true);log("Armor-piercing hit!");break;
+ case "drain":damageEnemy(c.value);shield+=4;log("Energy drained.");break;
+ case "counter":shield+=c.value;damageEnemy(c.value);log("Counter matrix activated.");break;
  }
- discard.push(hand.splice(i,1)[0]);
- if(enemyHp<=0){
-  finished=true;
-  $("result").textContent="VICTORY!";
-  log("敵AIを撃破！ミッション成功！");
- }
+ if(enemy.hp<=0){winBattle();return}
  render();
 }
 function endTurn(){
- if(finished)return;
+ if(gameOver||rewardReady)return;
  discard.push(...hand);hand=[];
- let damage=Math.max(0,8-weak);
- weak=0;
- let blocked=Math.min(shield,damage);
- shield-=blocked;
- damage-=blocked;
- hp=Math.max(0,hp-damage);
- log("敵の攻撃！シールドが"+blocked+"防ぎ、HPに"+damage+"ダメージ！");
- if(hp<=0){
-  finished=true;
-  $("result").textContent="MISSION FAILED";
-  render();return;
+ if(virus>0){
+  enemy.hp=Math.max(0,enemy.hp-virus);
+  log("Virus damage: "+virus);
+  virus=Math.max(0,virus-1);
  }
+ if(enemy.hp<=0){winBattle();return}
+ let attack=enemy.attack;
+ if(enemy.kind==="guard"||enemy.kind==="elite"||enemy.kind==="boss"){
+  if(turn%2===0){
+   enemyShield+=enemy.kind==="boss"?12:9;
+   log(enemy.name+" deployed defensive shield.");
+  }else enemyAttack(attack);
+ }else if(enemy.kind==="hack"&&turn%2===0){
+  log(enemy.name+" disrupted your systems. Next turn energy -1.");
+  enemyWeak+=0;
+  window.energyPenalty=1;
+ }else if(enemy.kind==="boss"&&turn%3===0){
+  enemyAttack(Math.ceil(attack/2));
+  enemyAttack(Math.ceil(attack/2));
+ }else enemyAttack(attack);
+ if(hp<=0){finish(false);return}
  turn++;
- energy=3;
+ energy=3+(hasGear("energy")?1:0);
+ if(window.energyPenalty){energy=Math.max(1,energy-1);window.energyPenalty=0}
  drawCards(5);
+ log("TURN "+turn+" // Energy restored.");
  render();
 }
-function render(){
- $("hp").textContent=hp+" / 80";
- $("hpbar").style.width=(hp/80*100)+"%";
- $("energy").textContent=energy;
- $("shield").textContent=shield;
- $("ehp").textContent=enemyHp+" / 45";
- $("ehpbar").style.width=(enemyHp/45*100)+"%";
- $("turn").textContent=turn;
- $("intent").textContent="敵の予告：攻撃 "+Math.max(0,8-weak);
- $("draw").textContent=deck.length;
- $("discard").textContent=discard.length;
- $("handcount").textContent="("+hand.length+"枚)";
- $("cards").innerHTML="";
- hand.forEach((c,i)=>{
-  const b=document.createElement("button");
-  b.className="card";
-  b.disabled=finished||energy<c.cost;
-  b.innerHTML="<span class='cost'>"+c.cost+" EP</span><strong>"+c.name+"</strong><small>"+c.desc+"</small>";
-  b.onclick=()=>play(i);
-  $("cards").appendChild(b);
- });
- $("end").disabled=finished;
+function enemyAttack(base){
+ let dmg=Math.max(0,base-enemyWeak);
+ enemyWeak=0;
+ let blocked=Math.min(shield,dmg);
+ shield-=blocked;dmg-=blocked;
+ hp=Math.max(0,hp-dmg);
+ log("Enemy attack: "+dmg+" damage. Shield blocked "+blocked+".");
+}
+function winBattle(){
+ gameOver=true;
+ if(stage>=3){finish(true);return}
+ rewardReady=true;
+ showRewards();
+ log("HOSTILE UNIT DESTROYED. Choose your rewards.");
+ render();
+}
+function showRewards(){
+ document.getElementById("rewardPanel").classList.remove("hidden");
+ const choices=shuffle(cardPool.filter(c=>!deck.includes(c.id))).slice(0,3);
+ document.getElementById("cardRewards").innerHTML=choices.map(c=>
+ `<button class="reward" onclick="chooseCard('${c.id}')"><strong>${c.name}</strong>${c.desc}<div class="rarity">${c.rarity.toUpperCase()} // COST ${c.cost}</div></button>`
+ ).join("");
+ const gs=shuffle(gearPool.filter(g=>!hasGear(g.effect))).slice(0,3);
+ document.getElementById("equipmentRewards").innerHTML=gs.map(g=>
+ `<button class="reward" onclick="chooseGear('${g.effect}')"><strong class="equipment">${g.name}</strong>${g.desc}</button>`
+ ).join("")||"<div>No equipment available.</div>";
+ selectedCard=false;selectedGear=false;
+ document.getElementById("continueButton").disabled=true;
+}
+function chooseCard(id){
+ if(selectedCard)return;
+ deck.push(id);selectedCard=true;
+ document.getElementById("cardRewards").innerHTML="<p>Card added: "+getCard(id).name+"</p>";
+ updateContinue();
+}
+function chooseGear(effect){
+ if(selectedGear)return;
+ const g=gearPool.find(x=>x.effect===effect);
+ gear.push(g);selectedGear=true;
+ document.getElementById("equipmentRewards").innerHTML="<p>Equipped: "+g.name+"</p>";
+ updateContinue();
+}
+function updateContinue(){
+ document.getElementById("continueButton").disabled=!(selectedCard&&selectedGear);
+}
+function continueMission(){
+ if(!selectedCard||!selectedGear)return;
+ document.getElementById("rewardPanel").classList.add("hidden");
+ stage++;
+ startBattle();
+}
+function finish(won){
+ gameOver=true;rewardReady=false;
+ document.getElementById("rewardPanel").classList.add("hidden");
+ document.getElementById("endPanel").classList.remove("hidden");
+ document.getElementById("endTitle").textContent=won?"MISSION COMPLETE":"MISSION FAILED";
+ document.getElementById("endMessage").textContent=won?
+ "NEXUS CORE DESTROYED. Humanity has a future.": "Your unit has fallen. The fight is not over.";
+ render();
 }
 function restart(){
- $("result").textContent="MISSION ACTIVE";
- start();
+ hp=80;maxHp=80;energy=3;shield=0;stage=1;
+ deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
+ hand=[];discard=[];gear=[];logLines=[];window.energyPenalty=0;
+ gameOver=false;rewardReady=false;
+ document.getElementById("endPanel").classList.add("hidden");
+ document.getElementById("rewardPanel").classList.add("hidden");
+ log("NEW MISSION INITIALIZED.");
+ startBattle();
 }
-start();
+function showDeck(){
+ const counts={};
+ deck.concat(hand,discard).forEach(id=>counts[id]=(counts[id]||0)+1);
+ const lines=Object.entries(counts).map(([id,n])=>getCard(id).name+" x"+n);
+ alert("DECK / HAND / DISCARD\n\n"+lines.join("\n"));
+}
+function render(){
+ document.getElementById("hp").textContent=hp+" / "+maxHp;
+ document.getElementById("energy").textContent=energy;
+ document.getElementById("shield").textContent=shield;
+ document.getElementById("stage").textContent="STAGE "+stage+" / 3";
+ document.getElementById("deckCount").textContent="DRAW "+deck.length+" // DISCARD "+discard.length;
+ if(enemy){
+  document.getElementById("enemyName").textContent=enemy.name;
+  document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // SHIELD "+enemyShield:"");
+  document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
+  let intent=enemy.kind==="guard"||enemy.kind==="elite"||enemy.kind==="boss"?
+   (turn%2===0?"DEFEND / SHIELD":"ATTACK "+enemy.attack):
+   enemy.kind==="hack"&&turn%2===0?"SYSTEM DISRUPTION":"ATTACK "+enemy.attack;
+  document.getElementById("intent").textContent="INTENT: "+intent;
+  document.getElementById("enemyStatus").textContent=(enemyWeak?"WEAKENED ":"")+(virus?"VIRUS "+virus:"");
+ }
+ document.getElementById("hand").innerHTML=hand.map((id,i)=>{
+  const c=getCard(id),disabled=energy<c.cost||gameOver||rewardReady;
+  return `<button class="card ${c.rarity}" onclick="playCard(${i})" ${disabled?"disabled":""}>
+   <span class="card-name">${c.name}</span><span class="card-cost">${c.cost} EN</span>
+   <div class="card-desc">${c.desc}</div><div class="rarity">${c.rarity.toUpperCase()}</div>
+  </button>`;
+ }).join("")||"<p class='notice'>No cards in hand. End your turn.</p>";
+ document.getElementById("equipment").textContent=gear.length?
+ gear.map(g=>g.name+" — "+g.desc).join(" / "):"No equipment equipped.";
+ document.getElementById("endButton").disabled=gameOver||rewardReady;
+}
+restart();
 </script>
 </body>
 </html>
