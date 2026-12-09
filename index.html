@@ -441,9 +441,17 @@ function continueMission(){
 
 let nextEnemyIndex=null;
 
+
 function openMap(){
  document.getElementById("rewardPanel").classList.add("hidden");
  document.getElementById("mapPanel").classList.remove("hidden");
+
+ // 戦闘画面を隠す
+ document.querySelectorAll("main > .panel").forEach(panel=>{
+  if(panel.id!=="mapPanel"&&panel.id!=="endPanel"){
+   panel.classList.add("hidden");
+  }
+ });
 
  const nodes=[
   {type:"battle",name:"通常戦闘",desc:"標準的な敵と戦う",icon:"⚔️"},
@@ -453,20 +461,27 @@ function openMap(){
  ];
 
  const choices=shuffle(nodes.slice()).slice(0,3);
+
  if(stage>=2){
-  choices.push({type:"boss",name:"最終決戦",desc:"NEXUSコアへ向かう",icon:"👑"});
+  choices.push({
+   type:"boss",
+   name:"最終決戦",
+   desc:"NEXUSコアへ向かう",
+   icon:"👑"
+  });
  }
 
  document.getElementById("mapProgress").textContent=
  "作戦エリア "+stage+" // 次の進路を選択";
 
- document.getElementById("mapNodes").innerHTML=choices.map((n,i)=>
+ document.getElementById("mapNodes").innerHTML=choices.map(n=>
  `<button class="reward" onclick="chooseMapNode('${n.type}')">
  <strong>${n.icon} ${n.name}</strong>
  ${n.desc}
  </button>`
  ).join("");
 }
+
 
 
 function chooseMapNode(type){
@@ -504,10 +519,14 @@ function chooseMapNode(type){
   stage=2;
  }
 
- gameOver=false;
- startBattle();
-}
+gameOver=false;
 
+document.querySelectorAll("main > .panel").forEach(panel=>{
+ panel.classList.remove("hidden");
+});
+
+startBattle();
+}
 
 function finish(won){
  gameOver=true;
