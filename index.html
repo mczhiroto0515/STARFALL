@@ -436,7 +436,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.02.03</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.02.04</span></footer>
 
 <script>
 const cardPool=[
@@ -1596,6 +1596,7 @@ function eventHeal(){
  const recovered=hp-before;
 
  updateStatus();
+ log("イベント報酬：体力を"+recovered+"回復。");
 
  showEventResult(
   "補給物資を発見した！修理キットを使用し、体力が"+recovered+"回復した。"
@@ -1609,6 +1610,7 @@ function eventCard(){
  deck.push(c.id);
 
  updateStatus();
+ log("イベント報酬：カード「"+c.name+"」を獲得。");
 
  showEventResult(
   "破損したデータ端末を解析した！新しいカード「"+c.name+"」を獲得した。"
@@ -1904,6 +1906,7 @@ function confirmFusion(){
  deck.push(evolved.id);
 
  updateStatus();
+ log("カード融合：2枚を消費し「"+evolved.name+"」を獲得。");
 
  openFusion("進化成功！ "+evolved.name+"を獲得！ 続けて融合できます！");
 }
