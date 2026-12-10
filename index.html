@@ -274,18 +274,35 @@ DEBUG：NEXUS BREAKER
 </section>
 </div>
 
+
 <!-- イベント画面 -->
 <div class="screen" id="eventScreen">
-<section class="panel">
-<h2>未知の信号</h2>
-<p id="eventText">通信信号を受信した。</p>
-<div class="reward-grid">
-<button class="reward" onclick="eventHeal()"><strong>補給物資を探す</strong>体力を10回復する。</button>
-<button class="reward" onclick="eventCard()"><strong>データを解析する</strong>カードを1枚獲得する。</button>
-<button class="reward" onclick="eventLeave()"><strong>信号を無視する</strong>そのまま出発する。</button>
+ <section class="panel">
+  <h2>未知の信号</h2>
+  <p id="eventText">謎の信号を発見した。</p>
+
+  <div class="reward-grid" id="eventChoices">
+   <button class="reward" onclick="eventHeal()">
+    <strong>補給物資を探す</strong>
+    体力を10回復する。
+   </button>
+   <button class="reward" onclick="eventCard()">
+    <strong>データを解析する</strong>
+    カードを1枚獲得する。
+   </button>
+   <button class="reward" onclick="eventLeave()">
+    <strong>信号を無視する</strong>
+    そのまま出発する。
+   </button>
+  </div>
+
+  <div id="eventResult" style="display:none">
+   <p class="notice" id="eventResultText"></p>
+   <button onclick="continueAfterEvent()">次へ進む</button>
+  </div>
+ </section>
 </div>
-</section>
-</div>
+
 
 <!-- カード融合画面 -->
 <div class="screen" id="fusionScreen">
@@ -361,6 +378,7 @@ const gearPool=[
 
 
 let hp=80,maxHp=80,energy=3,shield=0,stage=1,credits=30;
+let eventUsedStages=[];
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
 let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
 let hackedTurns=0,stolenAbility=null,enemyActionBlocked=false;
@@ -707,20 +725,25 @@ function openMap(){
 
  let choices;
 
- if(stage>=3){
+
+if(stage>=3){
   choices=[
    {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
    {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
-   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
+   ...(eventUsedStages.includes(stage)?[]:[
+    {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"}
+   ]),
    {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
    {type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"}
   ];
- }else{
+}else{
   choices=[
    {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
-   ...shuffle(nodes).slice(0,3)
+   ...shuffle(nodes.filter(n=>
+    n.type!=="event"||!eventUsedStages.includes(stage)
+   )).slice(0,3)
   ];
- }
+}
 
  document.getElementById("mapProgress").textContent=
  "作戦エリア "+stage+" // 次の進路を選択";
@@ -843,36 +866,67 @@ function shopLeave(){
  }
 }
 
+
+let eventCompleted=false;
+
 function openEvent(){
- document.getElementById("eventText").textContent="謎の信号を発見した。どうする？";
+ eventCompleted=false;
+
+ document.getElementById("eventText").textContent=
+  "未知の信号を発見した。どうする？";
+
+ document.getElementById("eventChoices").style.display="grid";
+ document.getElementById("eventResult").style.display="none";
+
  showScreen("eventScreen");
 }
 
-function eventHeal(){
- hp=Math.min(maxHp,hp+10);
- log("イベントで体力を10回復！");
+function showEventResult(message){
+ eventCompleted=true;
 
- if(stage>=3){
-  openMap();
- }else{
-  startBattle();
- }
+ document.getElementById("eventChoices").style.display="none";
+ document.getElementById("eventResultText").textContent=message;
+ document.getElementById("eventResult").style.display="block";
+}
+
+function eventHeal(){
+ if(eventCompleted)return;
+
+ const before=hp;
+ hp=Math.min(maxHp,hp+10);
+ const recovered=hp-before;
+
+ updateStatus();
+
+ showEventResult(
+  "補給物資を発見した！修理キットを使用し、体力が"+recovered+"回復した。"
+ );
 }
 
 function eventCard(){
+ if(eventCompleted)return;
+
  const c=shuffle(cardPool.slice())[0];
  deck.push(c.id);
- log("イベントで"+c.name+"を獲得！");
 
- if(stage>=3){
-  openMap();
- }else{
-  startBattle();
- }
+ updateStatus();
+
+ showEventResult(
+  "破損したデータ端末を解析した！新しいカード「"+c.name+"」を獲得した。"
+ );
 }
 
 function eventLeave(){
- log("信号を無視して進んだ。");
+ if(eventCompleted)return;
+
+ showEventResult(
+  "信号の発信源は危険と判断した。調査を中止して先へ進むことにした。"
+ );
+}
+
+function continueAfterEvent(){
+ if(!eventCompleted)return;
+ eventUsedStages.push(stage);
 
  if(stage>=3){
   openMap();
@@ -880,6 +934,7 @@ function eventLeave(){
   startBattle();
  }
 }
+
 
 
 function finish(won){
@@ -893,7 +948,7 @@ function finish(won){
 }
 
 function restart(){
- hp=80;maxHp=80;energy=3;shield=0;stage=1;credits=30;
+ hp=80;maxHp=80;energy=3;shield=0;stage=1;eventUsedStages=[];credits=30;
  deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
  hand=[];discard=[];gear=[];
  logLines=[];
