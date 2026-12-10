@@ -905,10 +905,12 @@ function restart(){
 
 let fusionSelection=[];
 
-function openFusion(){
+
+function openFusion(message){
  fusionSelection=[];
+
  document.getElementById("fusionMessage").textContent=
- "融合する同じカードを2枚選択してください。";
+ message||"融合する同じカードを2枚選択してください。";
 
  document.getElementById("fusionButton").disabled=true;
 
@@ -922,10 +924,10 @@ function openFusion(){
   return c&&n>=2&&(c.evolutionLevel||0)<2;
  });
 
- document.getElementById("fusionCards").innerHTML=cards.map(([id,n])=>{
+ const cardHTML=cards.map(([id,n])=>{
   const c=getCard(id);
   const level=c.evolutionLevel||0;
-  const levelName=level===0?"通常":level===1?"進化I":"進化II";
+  const levelName=level===0?"通常":level===1?"進化Ⅰ":"進化Ⅱ";
 
   return `<button class="reward" onclick="selectFusion('${id}')">
   <strong>${c.name}</strong>
@@ -933,11 +935,17 @@ function openFusion(){
   所持数：${n}枚
   <div class="rarity">${c.desc}</div>
   </button>`;
- }).join("")||"<p class='notice'>融合できるカードがありません。</p>";
+ }).join("");
+
+ document.getElementById("fusionCards").innerHTML=
+  (cardHTML||"<p class='notice'>融合できるカードがありません。</p>")+
+  `<button class="reward" onclick="openMap()">
+  <strong>マップに戻る</strong>
+  融合施設を退出する
+  </button>`;
 
  showScreen("fusionScreen");
 }
-
 
 function selectFusion(id){
  if(fusionSelection.length>=2)return;
@@ -958,6 +966,7 @@ function selectFusion(id){
   document.getElementById("fusionButton").disabled=false;
  }
 }
+
 
 function confirmFusion(){
  if(fusionSelection.length!==2)return;
@@ -1068,19 +1077,11 @@ function confirmFusion(){
  cardPool.push(evolved);
  deck.push(evolved.id);
 
- document.getElementById("fusionCards").innerHTML="";
- document.getElementById("fusionMessage").textContent=
-  "進化成功！ "+evolved.name+"を獲得！";
-
- fusionSelection=[];
- document.getElementById("fusionButton").disabled=true;
-
  updateStatus();
 
- if(stage>=3){
-  openMap();
- }
+ openFusion("進化成功！ "+evolved.name+"を獲得！ 続けて融合できます！");
 }
+
 
 function fusionLeave(){
  openMap();
