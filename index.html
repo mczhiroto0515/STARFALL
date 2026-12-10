@@ -1575,13 +1575,17 @@ function confirmFusion(){
   counter:"敵に"+evolvedValue+"ダメージを与え、シールドを"+evolvedValue+"獲得する。"
  };
 
+ const rarityOrder=["common","uncommon","rare","legendary"];
+ const currentRarityIndex=Math.max(0,rarityOrder.indexOf(c.rarity||"common"));
+ const evolvedRarity=rarityOrder[Math.min(rarityOrder.length-1,currentRarityIndex+1)];
+ const rarityCostIncrease={common:0,uncommon:1,rare:2,legendary:3};
  const evolved={
   ...c,
   id:"evolved_"+nextLevel+"_"+id,
   name:names[nextLevel-1],
-  cost:Math.min(5,c.cost+(nextLevel===2?3:2)),
+  cost:Math.min(5,c.cost+rarityCostIncrease[evolvedRarity]),
   value:evolvedValue,
-  rarity:nextLevel===2?"legendary":"rare",
+  rarity:evolvedRarity,
   evolutionLevel:nextLevel,
   desc:descriptions[c.type]||"カードの効果が強化されている。"
  };
