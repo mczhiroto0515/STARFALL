@@ -1141,6 +1141,7 @@ function cardBorder(type){
 
 
 
+
 function render(){
  updateStatus();
 
@@ -1163,14 +1164,14 @@ function render(){
   const c=getCard(id);
   const disabled=energy<c.cost||gameOver||rewardReady;
   const level=c.evolutionLevel||0;
-  const levelLabel=level===1?"進化I":level===2?"進化II":"通常カード";
+  const levelLabel=level===1?"進化段階Ⅰ":level===2?"進化段階Ⅱ":"";
 
   return `<button class="card ${c.rarity}" style="${cardBorder(c.type)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
   <span class="card-name">${c.name}</span>
   <span class="card-cost">${c.cost} EN</span>
   <div class="card-desc">${c.desc}</div>
   <span class="card-rarity">${rarityName(c.rarity)}</span>
-  ${level>0?`<div class="rarity">${levelLabel} / 効果値：${c.value}</div>`:""}
+  ${level>0?`<div class="rarity" style="font-size:10px;text-align:center;margin-top:6px;color:#ffd34e;">${levelLabel}</div>`:""}
   </button>`;
  }).join("")||"<p class='notice'>手札がありません。ターンを終了してください。</p>";
 
@@ -1178,6 +1179,7 @@ function render(){
 
  document.getElementById("endButton").disabled=gameOver||rewardReady;
 }
+
 
 /* 起動時はタイトル画面を表示する */
 showScreen("titleScreen");
