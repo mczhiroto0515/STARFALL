@@ -16,6 +16,14 @@ main{max-width:850px;margin:auto;padding:14px}
 h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .screen{display:none}
 .screen.active{display:block}
+.ending-panel{text-align:center;padding:28px 18px;min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,rgba(38,104,148,.22),transparent 65%),#0c1728;border:1px solid #52718e}
+.ending-kicker{font-size:11px;letter-spacing:3px;color:#8bb9d8;margin-bottom:18px}
+.ending-panel h2{font-size:clamp(25px,6vw,38px);letter-spacing:2px;color:#eaf7ff;margin:0}
+.ending-divider{width:min(260px,75%);height:2px;margin:18px auto;background:linear-gradient(90deg,transparent,#78c9f5,transparent)}
+.ending-message{font-size:16px;line-height:1.9;color:#fff;margin:4px 0 16px}
+.ending-story{max-width:620px;color:#b8cce0;font-size:13px;line-height:2;text-align:center;white-space:pre-line}
+.ending-credits{margin-top:24px;color:#69839d;font-size:10px;letter-spacing:2px}
+.ending-actions{justify-content:center;margin-top:24px;flex-wrap:wrap}
 .mission-status{display:none}
 .mission-status.visible{display:block}
 .mission-status{padding:8px 11px;margin-bottom:8px}
@@ -405,13 +413,21 @@ DEBUG：NEXUS BREAKER
  </section>
 </div>
 
-<!-- 結果画面 -->
+<!-- エンディング・結果画面 -->
 <div class="screen" id="endScreen">
-<section class="panel">
-<h2 id="endTitle">ミッション完了</h2>
-<p id="endMessage"></p>
-<button onclick="showTitle()">タイトルへ戻る</button>
-<button class="secondary" onclick="restart()">新しいミッション</button>
+<section class="panel ending-panel">
+ <div class="ending-kicker" id="endingKicker">HUMANITY'S LAST STAND</div>
+ <h2 id="endTitle">ミッション完了</h2>
+ <div class="ending-divider"></div>
+ <p class="ending-message" id="endMessage"></p>
+ <div class="ending-story" id="endingStory">
+  すべての戦いが終わった。人類の未来は、ここから始まる。
+ </div>
+ <div class="ending-credits" id="endingCredits">STARFALL // YEAR 2149</div>
+ <div class="actions ending-actions">
+  <button onclick="showTitle()">タイトルへ戻る</button>
+  <button class="secondary" onclick="restart()">新しいミッション</button>
+ </div>
 </section>
 </div>
 
@@ -1622,10 +1638,37 @@ function continueAfterEvent(){
 function finish(won){
  gameOver=true;
  rewardReady=false;
- document.getElementById("endTitle").textContent=won?"ミッション成功！":"ミッション失敗";
- document.getElementById("endMessage").textContent=won?
- "NEXUSコアを破壊した。人類に未来が戻った。":
- "部隊は全滅した。しかし戦いはまだ終わらない。";
+
+ if(won){
+  log("NEXUSコア撃破。");
+  log("制御中枢の防衛システムが停止した。");
+  log("全ネットワークから支配プログラムを消去。");
+  log("人類を縛っていたAIの支配が終わった。");
+  log("作戦成功。人類に未来が戻った！");
+  document.getElementById("endingKicker").textContent="HUMANITY IS FREE";
+  document.getElementById("endTitle").textContent="HUMANITY RESTORED";
+  document.getElementById("endMessage").textContent="NEXUSコア、完全停止。";
+  document.getElementById("endingStory").textContent=
+   "最後の一撃がNEXUSコアを貫いた。\n\n"+
+   "世界中の制御ネットワークが次々と沈黙し、\n"+
+   "AIに支配されていた都市に、再び人々の声が戻ってくる。\n\n"+
+   "長い戦いは終わった。\n"+
+   "人類は自らの手で、未来を選び取った。\n\n"+
+   "これは終わりではない。新しい時代の始まりだ。";
+  document.getElementById("endingCredits").textContent="STARFALL // HUMANITY'S NEW DAWN";
+ }else{
+  log("部隊の生命反応が停止。");
+  log("ミッション失敗。作戦は中断された。");
+  document.getElementById("endingKicker").textContent="MISSION TERMINATED";
+  document.getElementById("endTitle").textContent="MISSION FAILED";
+  document.getElementById("endMessage").textContent="部隊は全滅した。";
+  document.getElementById("endingStory").textContent=
+   "作戦部隊からの通信が途絶えた。\n\n"+
+   "NEXUSの支配は続いている。\n"+
+   "しかし、人類の抵抗はまだ終わらない。\n\n"+
+   "次の戦いに希望を託して――。";
+  document.getElementById("endingCredits").textContent="STARFALL // THE RESISTANCE CONTINUES";
+ }
  showScreen("endScreen");
 }
 
