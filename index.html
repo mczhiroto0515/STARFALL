@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.15</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.16</span></footer>
 
 <script>
 const cardPool=[
@@ -959,16 +959,58 @@ function damageEnemy(amount,ignoreShield=false){
  return amount;
 }
 
-function applyFusionEffect(e){
+function fusionDealDamage(amount,ignoreShield,result){
+ const beforeHp=enemy?enemy.hp:0,beforeShield=enemyShield;
+ damageEnemy(amount,ignoreShield);
+ const hpDamage=beforeHp-(enemy?enemy.hp:0);
+ const shieldDamage=beforeShield-enemyShield;
+ result.hpDamage+=hpDamage;
+ result.shieldDamage+=shieldDamage;
+ return {hpDamage,shieldDamage,total:hpDamage+shieldDamage};
+}
+function fusionDamageLabel(d){
+ const parts=[];
+ if(d.hpDamage)parts.push("HP-"+d.hpDamage);
+ if(d.shieldDamage)parts.push("シールド-"+d.shieldDamage);
+ return parts.length?parts.join("／"):"ダメージなし";
+}
+function applyFusionEffect(e,result){
  const v=e.value;
  switch(e.type){
- case "attack":damageEnemy(v);break;case "multi":for(let i=0;i<3;i++)damageEnemy(v);break;
- case "defend":shield+=v+(hasGear("defend")?3:0);log("融合効果：シールド獲得！");break;
- case "heal":{const n=Math.min(v,maxHp-hp);hp+=n;log("融合効果：HPを"+n+"回復！");break;}
- case "hack":enemyWeak+=v+(hasGear("hack")?3:0);weakTurns=1;hackedTurns=2;enemyActionBlocked=true;stolenAbility=enemy.kind==="guard"?"shield":enemy.kind==="hack"?"energy":enemy.kind==="elite"?"power":enemy.kind==="boss"?"boss":"attack";log("融合効果：敵をハッキング！");break;
- case "weak":enemyWeak+=v;weakTurns=2;log("融合効果：敵を弱体化！");break;
- case "poison":virus=3;virusDamage=v+(hasGear("virus")?2:0);log("融合効果：ウイルス感染！");break;
- case "draw":drawCards(v);log("融合効果：カードを"+v+"枚引いた！");break;case "energy":energy+=v;log("融合効果：エネルギー+"+v+"！");break;case "pierce":damageEnemy(v,true);break;
+ case "attack":{
+  const d=fusionDealDamage(v,false,result);
+  log("融合効果：攻撃 "+v+" → "+fusionDamageLabel(d));break;
+ }
+ case "multi":{
+  const hits=[];
+  for(let i=0;i<3;i++)hits.push(fusionDealDamage(v,false,result));
+  log("融合効果：3連撃（"+hits.map((d,i)=>(i+1)+"発目 "+fusionDamageLabel(d)).join("、")+"）／合計 "+hits.reduce((n,d)=>n+d.total,0)+"ダメージ");break;
+ }
+ case "defend":{
+  const gained=v+(hasGear("defend")?3:0);shield+=gained;
+  log("融合効果：シールド+"+gained+"（基礎"+v+(hasGear("defend")?"＋装備効果3":"")+"）");break;
+ }
+ case "heal":{
+  const n=Math.min(v,maxHp-hp);hp+=n;
+  log("融合効果：HPを"+n+"回復（効果値"+v+"／回復上限"+maxHp+"）");break;
+ }
+ case "hack":{
+  const amount=v+(hasGear("hack")?3:0);enemyWeak+=amount;weakTurns=1;hackedTurns=2;enemyActionBlocked=true;
+  stolenAbility=enemy.kind==="guard"?"shield":enemy.kind==="hack"?"energy":enemy.kind==="elite"?"power":enemy.kind==="boss"?"boss":"attack";
+  log("融合効果：ハッキング成功（敵弱体化+"+amount+"／次の行動を阻止／能力奪取："+stolenAbility+"）");break;
+ }
+ case "weak":
+  enemyWeak+=v;weakTurns=2;log("融合効果：敵弱体化+"+v+"（2回分）");break;
+ case "poison":{
+  virus=3;virusDamage=v+(hasGear("virus")?2:0);
+  log("融合効果：ウイルス感染（毎ターン"+virusDamage+"×3ターン／予定合計"+(virusDamage*3)+"ダメージ）");break;
+ }
+ case "draw":drawCards(v);log("融合効果：カードを"+v+"枚ドロー");break;
+ case "energy":energy+=v;log("融合効果：エネルギー+"+v+"（現在"+energy+"）");break;
+ case "pierce":{
+  const d=fusionDealDamage(v,true,result);
+  log("融合効果：貫通攻撃 "+v+" → "+fusionDamageLabel(d));break;
+ }
  }
 }
 function playCard(index){
@@ -984,7 +1026,7 @@ function playCard(index){
  }
 
  switch(c.type){
- case "fusion":c.effects.forEach(applyFusionEffect);log(c.name+"の融合効果を発動！");break;
+ case "fusion":{const fusionResult={hpDamage:0,shieldDamage:0};c.effects.forEach(e=>applyFusionEffect(e,fusionResult));log("融合効果の合計：HPに"+fusionResult.hpDamage+"／シールドに"+fusionResult.shieldDamage+"／総ダメージ"+(fusionResult.hpDamage+fusionResult.shieldDamage));log(c.name+"の融合効果を発動！");break;}
  case "attack":damageEnemy(c.value);log(c.name+"を使用。");break;
  case "multi":
   for(let i=0;i<3;i++)damageEnemy(c.value);
