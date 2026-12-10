@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.16</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.17</span></footer>
 
 <script>
 const cardPool=[
@@ -797,8 +797,20 @@ function shuffle(a){
 function getCard(id){return cardPool.find(c=>c.id===id)}
 function hasGear(effect){return gear.some(g=>g.effect===effect)}
 
+function fusionEffectDescriptionWithGear(e){
+ const v=e.value,damageBonus=hasGear("damage")?2:0;
+ switch(e.type){
+  case "attack":return "攻撃（"+(v+damageBonus)+"ダメージ"+(damageBonus?"／照準チップ+2":"")+")";
+  case "multi":return "3連撃（1発"+(v+damageBonus)+"ダメージ"+(damageBonus?"／照準チップ+2":"")+"）";
+  case "pierce":return "貫通攻撃（"+(v+damageBonus)+"ダメージ"+(damageBonus?"／照準チップ+2":"")+"）";
+  case "defend":return "シールド（+"+(v+(hasGear("defend")?3:0))+(hasGear("defend")?"／防御解析装置+3":"")+"）";
+  case "hack":return "ハッキング（弱体化+"+(v+(hasGear("hack")?3:0))+(hasGear("hack")?"／戦術プロセッサ+3":"")+"）";
+  case "poison":return "ウイルス（毎ターン"+(v+(hasGear("virus")?2:0))+"×3"+(hasGear("virus")?"／ウイルス増幅器+2":"")+"）";
+  default:return fusionEffectDescription(e);
+ }
+}
 function cardDisplayEffect(c){
- if(c.type==="fusion"&&Array.isArray(c.effects))return c.effects.map(fusionEffectDescription).join("／");
+ if(c.type==="fusion"&&Array.isArray(c.effects))return c.effects.map(fusionEffectDescriptionWithGear).join("／");
  const hasDamage=hasGear("damage");
  const hasDefend=hasGear("defend");
  const hasHack=hasGear("hack");
@@ -978,13 +990,13 @@ function applyFusionEffect(e,result){
  const v=e.value;
  switch(e.type){
  case "attack":{
-  const d=fusionDealDamage(v,false,result);
-  log("融合効果：攻撃 "+v+" → "+fusionDamageLabel(d));break;
+  const bonus=hasGear("damage")?2:0,d=fusionDealDamage(v,false,result);
+  log("融合効果：攻撃（基礎"+v+(bonus?"／照準チップ+"+bonus:"")+"）→ "+fusionDamageLabel(d));break;
  }
  case "multi":{
-  const hits=[];
+  const bonus=hasGear("damage")?2:0,hits=[];
   for(let i=0;i<3;i++)hits.push(fusionDealDamage(v,false,result));
-  log("融合効果：3連撃（"+hits.map((d,i)=>(i+1)+"発目 "+fusionDamageLabel(d)).join("、")+"）／合計 "+hits.reduce((n,d)=>n+d.total,0)+"ダメージ");break;
+  log("融合効果：3連撃（基礎"+v+(bonus?"／照準チップ+"+bonus+"を各1発に適用":"")+"）／"+hits.map((d,i)=>(i+1)+"発目 "+fusionDamageLabel(d)).join("、")+"／合計 "+hits.reduce((n,d)=>n+d.total,0)+"ダメージ");break;
  }
  case "defend":{
   const gained=v+(hasGear("defend")?3:0);shield+=gained;
@@ -1008,8 +1020,8 @@ function applyFusionEffect(e,result){
  case "draw":drawCards(v);log("融合効果：カードを"+v+"枚ドロー");break;
  case "energy":energy+=v;log("融合効果：エネルギー+"+v+"（現在"+energy+"）");break;
  case "pierce":{
-  const d=fusionDealDamage(v,true,result);
-  log("融合効果：貫通攻撃 "+v+" → "+fusionDamageLabel(d));break;
+  const bonus=hasGear("damage")?2:0,d=fusionDealDamage(v,true,result);
+  log("融合効果：貫通攻撃（基礎"+v+(bonus?"／照準チップ+"+bonus:"")+"）→ "+fusionDamageLabel(d));break;
  }
  }
 }
