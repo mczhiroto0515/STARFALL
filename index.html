@@ -906,11 +906,12 @@ function restart(){
 let fusionSelection=[];
 
 
+
 function openFusion(message){
  fusionSelection=[];
 
  document.getElementById("fusionMessage").textContent=
- message||"融合する同じカードを2枚選択してください。";
+  message||"融合する同じカードを2枚選択してください。";
 
  document.getElementById("fusionButton").disabled=true;
 
@@ -938,12 +939,11 @@ function openFusion(message){
  }).join("");
 
  document.getElementById("fusionCards").innerHTML=
-  (cardHTML||"<p class='notice'>融合できるカードがありません。</p>")+
-   document.getElementById("fusionCards").innerHTML=
   cardHTML||"<p class='notice'>融合できるカードがありません。</p>";
 
  showScreen("fusionScreen");
 }
+
 
 function selectFusion(id){
  if(fusionSelection.length>=2)return;
