@@ -261,7 +261,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
   復元コードから再開
  </button>
 </div>
-  <div class="title-version">VER.0.02.03 // HUMANITY'S LAST STAND</div>
+
  </section>
 </div>
 
@@ -436,7 +436,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.02.04</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.02.06</span></footer>
 
 <script>
 const cardPool=[
@@ -785,6 +785,37 @@ function shuffle(a){
 }
 function getCard(id){return cardPool.find(c=>c.id===id)}
 function hasGear(effect){return gear.some(g=>g.effect===effect)}
+
+function cardDisplayEffect(c){
+ const hasDamage=hasGear("damage");
+ const hasDefend=hasGear("defend");
+ const hasHack=hasGear("hack");
+ const hasVirus=hasGear("virus");
+ const damageBonus=hasDamage?2:0;
+ const bonusText=(name,value)=>value>0?"（"+name+"により＋"+value+"）":"";
+ switch(c.type){
+  case "attack":
+   return "敵に"+(c.value+damageBonus)+"ダメージ。"+bonusText("照準チップ",damageBonus);
+  case "multi":
+   return "敵に"+(c.value+damageBonus)+"ダメージを3回。"+bonusText("照準チップ（1回ごと）",damageBonus);
+  case "pierce":
+   return "シールドを無視して"+(c.value+damageBonus)+"ダメージ。"+bonusText("照準チップ",damageBonus);
+  case "drain":
+   return (c.value+damageBonus)+"ダメージ、シールド4獲得。"+bonusText("照準チップ",damageBonus);
+  case "counter":
+   return (c.value+damageBonus)+"ダメージ、シールド"+c.value+"獲得。"+bonusText("照準チップ",damageBonus);
+  case "specialDamage":
+   return "敵に"+(c.value+damageBonus)+"ダメージ。"+bonusText("照準チップ",damageBonus)+"使用後、戦闘から除外。";
+  case "defend":
+   return "シールドを"+(c.value+(hasDefend?3:0))+"獲得。"+bonusText("防御解析装置",hasDefend?3:0);
+  case "hack":
+   return "敵を"+(c.value+(hasHack?3:0))+"弱体化し、次の行動を阻止。敵の能力を2ターン奪う。"+bonusText("戦術プロセッサ",hasHack?3:0);
+  case "poison":
+   return "敵に3ターン、毎ターン"+(c.value+(hasVirus?2:0))+"ダメージ。"+bonusText("ウイルス増幅器",hasVirus?2:0);
+  default:
+   return c.desc;
+ }
+}
 function rarityName(r){return r==="legendary"?"レジェンド":r==="rare"?"レア":r==="uncommon"?"アンコモン":"コモン"}
 
 function showScreen(id){
@@ -2007,7 +2038,7 @@ document.getElementById("intent").textContent=
   return `<button class="card ${c.rarity}" style="${cardBorder(c.type)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
   <span class="card-name">${c.name}</span>
   <span class="card-cost">${c.cost} EN</span>
-  <div class="card-desc">${c.desc}</div>
+  <div class="card-desc">${cardDisplayEffect(c)}</div>
   <span class="card-rarity">${rarityName(c.rarity)}</span>
   ${level>0?`<div class="rarity" style="font-size:10px;text-align:center;margin-top:6px;color:#ffd34e;">${levelLabel}</div>`:""}
   </button>`;
