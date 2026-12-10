@@ -757,21 +757,40 @@ function openEvent(){
  document.getElementById("eventText").textContent="謎の信号を発見した。どうする？";
  showScreen("eventScreen");
 }
+
 function eventHeal(){
  hp=Math.min(maxHp,hp+10);
  log("イベントで体力を10回復！");
- startBattle();
+
+ if(stage>=3){
+  openMap();
+ }else{
+  startBattle();
+ }
 }
+
 function eventCard(){
  const c=shuffle(cardPool.slice())[0];
  deck.push(c.id);
  log("イベントで"+c.name+"を獲得！");
- startBattle();
+
+ if(stage>=3){
+  openMap();
+ }else{
+  startBattle();
+ }
 }
+
 function eventLeave(){
  log("信号を無視して進んだ。");
- startBattle();
+
+ if(stage>=3){
+  openMap();
+ }else{
+  startBattle();
+ }
 }
+
 
 function finish(won){
  gameOver=true;
@@ -850,8 +869,6 @@ function selectFusion(id){
  }
 }
 
-
-
 function confirmFusion(){
  if(fusionSelection.length!==2)return;
 
@@ -918,7 +935,7 @@ function confirmFusion(){
   ...c,
   id:"evolved_"+nextLevel+"_"+id,
   name:(nextLevel===1?"進化I：":"進化II：")+c.name,
-  cost:Math.max(0,c.cost-(nextLevel===1?1:0)),
+  cost:c.cost+nextLevel,
   value:evolvedValue,
   rarity:nextLevel===2?"legendary":"rare",
   evolutionLevel:nextLevel,
@@ -937,7 +954,6 @@ function confirmFusion(){
 
  updateStatus();
 }
-
 
 function fusionLeave(){
  openMap();
