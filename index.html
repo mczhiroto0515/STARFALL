@@ -1276,8 +1276,10 @@ function createStageMap(){
   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
   {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"}
  ];
- // 戦闘ノードは通常70%、エリート30%で抽選する。
- const available=[Math.random()<0.7?nodes[0]:nodes[1]];
+ // ステージが進むほどエリート戦闘の出現率を5%ずつ上げる。
+ const eliteRates={1:0.30,2:0.35,3:0.40,4:0.45,5:0.50};
+ const eliteRate=eliteRates[Math.min(5,Math.max(1,stage))];
+ const available=[Math.random()<eliteRate?nodes[1]:nodes[0]];
  nodes.slice(2).forEach(node=>{if(Math.random()<0.5)available.push(node);});
  if(stage>=5){
   available.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
