@@ -18,6 +18,8 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .screen.active{display:block}
 .mission-status{display:none}
 .mission-status.visible{display:block}
+.mission-equipment{display:none}
+.mission-equipment.visible{display:block}
 .stats{display:flex;flex-direction:column;gap:9px}
 .stat{display:grid;grid-template-columns:58px minmax(0,1fr) 42px;align-items:center;gap:10px;background:#080f1d;padding:9px 11px;border-radius:7px}
 .stat small{display:block;color:#8ca6c4;font-size:12px;text-align:left}
@@ -235,6 +237,12 @@ DEBUG：NEXUS BREAKER
 <div style="margin-top:8px;font-size:12px;color:#ffd36b" id="credits">資源：30</div>
 </section>
 
+<!-- 装備状況 -->
+<section class="panel mission-equipment" id="missionEquipment">
+<h2>装備</h2>
+<div id="equipment" class="equipment">装備なし</div>
+</section>
+
 <!-- 戦闘画面 -->
 <div class="screen" id="battleScreen">
 <section class="panel">
@@ -255,11 +263,6 @@ DEBUG：NEXUS BREAKER
 <button class="secondary" onclick="endTurn()" id="endButton">ターン終了</button>
 <button class="secondary" onclick="showDeck()">デッキ確認</button>
 </div>
-</section>
-
-<section class="panel">
-<h2>装備</h2>
-<div id="equipment" class="equipment">装備なし</div>
 </section>
 
 <section class="panel">
@@ -695,6 +698,7 @@ function showScreen(id){
  document.getElementById(id).classList.add("active");
  const status=document.getElementById("missionStatus");
  status.classList.toggle("visible",id!=="titleScreen");
+ document.getElementById("missionEquipment").classList.toggle("visible",id!=="titleScreen");
 
  const missionActions=document.getElementById("missionActions");
  if(missionActions){
