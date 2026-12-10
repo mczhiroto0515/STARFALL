@@ -146,6 +146,11 @@ button{border:0;border-radius:8px;padding:12px 15px;background:#167da0;color:whi
 .notice{color:#ffd36b;font-size:12px}
 .log{font-size:12px;color:#a9bdd5;line-height:1.7;max-height:120px;overflow:auto}
 .map-node{text-align:center;min-height:115px}
+.map-node.elite-node{background:linear-gradient(145deg,#541b27,#260d18);border:2px solid #ff4058;box-shadow:0 0 10px rgba(255,45,75,.35),inset 0 0 18px rgba(255,45,75,.12)}
+.map-node.elite-node strong{color:#ff6478;text-shadow:0 0 7px rgba(255,50,80,.45)}
+.map-node.elite-node .map-icon{filter:drop-shadow(0 0 5px rgba(255,55,75,.8))}
+.map-node.elite-node .map-desc{color:#ffc0c8}
+.map-node.elite-node:disabled{border-color:#9a4654;box-shadow:none;filter:grayscale(.65)}
 .map-icon{font-size:25px;display:block;margin-bottom:8px}
 .map-desc{font-size:11px;color:#b7c8dc;line-height:1.5}
 .map-route{color:#8ca6c4;font-size:12px;margin-bottom:12px}
@@ -1249,7 +1254,8 @@ function createStageMap(){
   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
   {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"}
  ];
- const available=[Math.random()<0.5?nodes[0]:nodes[1]];
+ // 戦闘ノードは通常70%、エリート30%で抽選する。
+ const available=[Math.random()<0.7?nodes[0]:nodes[1]];
  nodes.slice(2).forEach(node=>{if(Math.random()<0.5)available.push(node);});
  if(stage>=5){
   available.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
@@ -1278,7 +1284,7 @@ function openMap(){
   const used=stageMapUsed.includes(n.type);
   const disabled=used||(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
   const desc=used?"使用済み："+n.desc:n.desc;
-  return `<button class="map-node" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
+  return `<button class="map-node ${n.type==="elite"?"elite-node":""}" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
    <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${desc}</span>
   </button>`;
  }).join("")||'<p class="notice">このステージで選択できる作戦はありません。</p>';
