@@ -468,7 +468,7 @@ const ENEMY_BALANCE={
  rare:{hpPerStage:0.20,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
  elite:{hpPerStage:0.18,attackPerStage:1,hpMultiplier:1.5,attackMultiplier:1.25},
  eliteRare:{hpPerStage:0.22,attackPerStage:1,hpMultiplier:1.35,attackMultiplier:1.2},
- sentinel:{hpPerStage:0.18,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ sentinel:{hpPerStage:0.15,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
  boss:{hpPerStage:0,attackPerStage:0,hpMultiplier:1,attackMultiplier:1}
 };
 const eliteNormalEnemies=enemies.map(e=>({...e,name:e.name+"・エリート",rank:"elite"}));
@@ -817,7 +817,7 @@ function startBattle(encounter=null){
  };
  let e;
  if(encounter==="elite"){
-  const availableRare=eliteRareEnemies.filter(enemyData=>enemyData.stage<=stage);
+  const availableRare=eliteRareEnemies.filter(enemyData=>enemyData.stage===stage);
   const pool=Math.random()<0.7||availableRare.length===0?eliteNormalEnemies:availableRare;
   e=pool[Math.floor(Math.random()*pool.length)];
   log("危険反応を検知！エリート敵 "+e.name+" が出現！");
