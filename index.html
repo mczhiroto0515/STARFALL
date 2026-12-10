@@ -939,10 +939,8 @@ function openFusion(message){
 
  document.getElementById("fusionCards").innerHTML=
   (cardHTML||"<p class='notice'>融合できるカードがありません。</p>")+
-  `<button class="reward" onclick="openMap()">
-  <strong>マップに戻る</strong>
-  融合施設を退出する
-  </button>`;
+   document.getElementById("fusionCards").innerHTML=
+  cardHTML||"<p class='notice'>融合できるカードがありません。</p>";
 
  showScreen("fusionScreen");
 }
@@ -1103,9 +1101,6 @@ function updateStatus(){
  document.getElementById("credits").textContent="資源："+credits;
 }
 
-
-
-
 function cardBorder(type){
  switch(type){
   case "attack":
@@ -1138,10 +1133,6 @@ function cardBorder(type){
    return "border-color:#aebed0;";
  }
 }
-
-
-
-
 
 function render(){
  updateStatus();
