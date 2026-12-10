@@ -713,29 +713,44 @@ function openShop(){
 function chooseMapNode(type){
  if(type==="fusion"){
   openFusion();
-}else if(type==="rest"){
-  hp=Math.min(maxHp,hp+15);
-  log("休憩地点で体力を15回復！");
+  return;
+ }
 
+ if(type==="rest"){
+  hp=Math.min(maxHp,hp+15);
+  updateStatus();
+  log("休憩地点で体力を15回復！");
   if(stage>=3){
    openMap();
   }else{
    startBattle();
   }
-}else if(type==="event"){
+  return;
+ }
+
+ if(type==="event"){
   openEvent();
- }else if(type==="shop"){
+  return;
+ }
+
+ if(type==="shop"){
   openShop();
- }else if(type==="elite"){
+  return;
+ }
+
+ if(type==="elite"){
   startBattle(4);
- }else if(type==="boss"){
+  return;
+ }
+
+ if(type==="boss"){
   stage=3;
   startBattle(5);
- }else{
-  startBattle();
+  return;
  }
-}
 
+ startBattle();
+}
 
 function shopHeal(){
  if(credits<10){alert("資源が足りません。");return}
