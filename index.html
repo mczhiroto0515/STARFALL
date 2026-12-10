@@ -305,10 +305,6 @@ DEBUG：NEXUS BREAKER
 </div>
 </section>
 
-<section class="panel">
-<h2>戦闘ログ</h2>
-<div class="log" id="log">ミッション開始。</div>
-</section>
 </div>
 
 <!-- 作戦マップ画面 -->
@@ -319,6 +315,12 @@ DEBUG：NEXUS BREAKER
 <div class="map-grid" id="mapNodes"></div>
 </section>
 </div>
+
+<!-- 共通ログ：作戦マップ・戦闘などの履歴をまとめて表示 -->
+<section class="panel" id="missionLogPanel" style="display:none">
+<h2>ログ</h2>
+<div class="log" id="log">ミッション開始。</div>
+</section>
 
 <!-- 報酬画面 -->
 <div class="screen" id="rewardScreen">
@@ -743,6 +745,10 @@ function showScreen(id){
  const missionActions=document.getElementById("missionActions");
  if(missionActions){
   missionActions.style.display=(id==="titleScreen"||(enemy&&enemy.kind==="boss"&&gameOver))?"none":"";
+ }
+ const missionLog=document.getElementById("missionLogPanel");
+ if(missionLog){
+  missionLog.style.display=id==="titleScreen"?"none":"";
  }
 }
 
@@ -1320,6 +1326,8 @@ function openShop(){
 }
  
 function chooseMapNode(type){
+ const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
+ log("作戦マップ："+(mapNodeNames[type]||type)+"を選択。");
  if(type==="rest"&&hp>=maxHp){
  alert("体力は満タンです。休憩する必要はありません！");
  return;
