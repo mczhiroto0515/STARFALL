@@ -407,7 +407,7 @@ let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
 let energyPenalty=0;
 
-function saveGame(){
+async function saveGame(){
  const screen=document.querySelector(".screen.active");
 
  const saveData={
@@ -421,29 +421,23 @@ function saveGame(){
   gear,logLines,energyPenalty,
   cardPool,
   screenId:screen?screen.id:"battleScreen",
-
   selectedCard,selectedGear,
   cardRewardsHTML:document.getElementById("cardRewards").innerHTML,
   equipmentRewardsHTML:document.getElementById("equipmentRewards").innerHTML,
-
   mapNodesHTML:document.getElementById("mapNodes").innerHTML,
   mapProgress:document.getElementById("mapProgress").textContent,
-
   eventCompleted,
   eventText:document.getElementById("eventText").textContent,
   eventChoicesDisplay:document.getElementById("eventChoices").style.display,
   eventResultDisplay:document.getElementById("eventResult").style.display,
   eventResultText:document.getElementById("eventResultText").textContent,
-
   fusionCardsHTML:document.getElementById("fusionCards").innerHTML,
   fusionMessage:document.getElementById("fusionMessage").textContent,
   fusionSelection
  };
 
  localStorage.setItem("STARFALL_SAVE",JSON.stringify(saveData));
- createRestoreCode();
-
- alert("セーブ完了！次回からCONTINUEで再開できます。");
+ await createRestoreCode();
 }
 
 
@@ -558,41 +552,59 @@ function loadGame(){
   alert("セーブデータの読み込みに失敗しました。");
  }
 }
- function restoreChecksum(text){
+function restoreChecksum(bytes){
  let hash=2166136261;
- for(let i=0;i<text.length;i++){
-  hash^=text.charCodeAt(i);
+ for(let i=0;i<bytes.length;i++){
+  hash^=bytes[i];
   hash=Math.imul(hash,16777619);
  }
  return (hash>>>0).toString(16);
 }
 
-function createRestoreCode(){
+async function createRestoreCode(){
  const saved=localStorage.getItem("STARFALL_SAVE");
-
  if(!saved){
-  alert("先にゲーム画面でSAVEしてください。");
+  alert("セーブデータがありません。");
   return;
  }
 
- const bytes=new TextEncoder().encode(saved);
- let binary="";
+ try{
+  const raw=new TextEncoder().encode(saved);
+  const stream=new Blob([raw]).stream()
+   .pipeThrough(new CompressionStream("gzip"));
+  const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
 
- for(let i=0;i<bytes.length;i++){
-  binary+=String.fromCharCode(bytes[i]);
+  let binary="";
+  for(let i=0;i<bytes.length;i++){
+   binary+=String.fromCharCode(bytes[i]);
+  }
+
+  const payload=btoa(binary)
+   .replace(/\+/g,"-")
+   .replace(/\//g,"_")
+   .replace(/=+$/,"");
+
+  const code="SF1."+payload+"."+restoreChecksum(bytes);
+  const input=document.getElementById("restoreCodeInput");
+
+  if(input)input.value=code;
+
+  try{
+   await navigator.clipboard.writeText(code);
+   alert("セーブ完了！短縮復元コードをコピーしました。");
+  }catch(e){
+   if(input){
+    input.focus();
+    input.select();
+   }
+   alert("セーブ完了！復元コードを表示しました。長押ししてコピーしてください。");
+  }
+ }catch(e){
+  alert("復元コードの発行に失敗しました。ブラウザが圧縮に対応しているか確認してください。");
  }
-
- const payload=btoa(binary)
-  .replace(/\+/g,"-")
-  .replace(/\//g,"_")
-  .replace(/=+$/,"");
-
- const code="STARFALL-1."+payload+"."+restoreChecksum(saved);
-
- prompt("STARFALL復元コードです。コピーして大切に保管してください。",code);
 }
 
-function restoreFromCode(){
+async function restoreFromCode(){
  const input=document.getElementById("restoreCodeInput");
  const code=input.value.trim();
 
@@ -603,36 +615,37 @@ function restoreFromCode(){
 
  try{
   const parts=code.split(".");
-
-  if(parts.length!==3||parts[0]!=="STARFALL-1"){
-   throw new Error("形式が違います");
+  if(parts.length!==3||parts[0]!=="SF1"){
+   throw new Error("形式エラー");
   }
 
   let payload=parts[1]
    .replace(/-/g,"+")
    .replace(/_/g,"/");
-
   payload+="=".repeat((4-payload.length%4)%4);
 
   const binary=atob(payload);
   const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-  const saved=new TextDecoder().decode(bytes);
 
-  if(restoreChecksum(saved)!==parts[2]){
-   throw new Error("チェックサムが一致しません");
+  if(restoreChecksum(bytes)!==parts[2]){
+   throw new Error("コードエラー");
   }
+
+  const stream=new Blob([bytes]).stream()
+   .pipeThrough(new DecompressionStream("gzip"));
+  const saved=await new Response(stream).text();
 
   const data=JSON.parse(saved);
 
   if(!data||!Array.isArray(data.deck)||!Array.isArray(data.cardPool)){
-   throw new Error("セーブデータが正しくありません");
+   throw new Error("データエラー");
   }
 
   localStorage.setItem("STARFALL_SAVE",saved);
   loadGame();
 
- }catch(error){
-  alert("復元できませんでした。コードが正しいか確認してください。");
+ }catch(e){
+  alert("復元できませんでした。コードを確認してください。");
  }
 }
  
