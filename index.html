@@ -471,6 +471,8 @@ const gearPool=[
 
 let hp=100,maxHp=100,energy=3,shield=0,stage=1,credits=30;
 let eventUsedStages=[];
+let stageMapStage=0;
+let stageMapAvailable=[];
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
 let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
  let enemyActionIndex=0;
@@ -488,7 +490,7 @@ async function saveGame(){
  const saveData={
   hp,maxHp,energy,shield,stage,credits,
   shopPurchaseCounts,shopLimitBonus,
-  eventUsedStages,
+  eventUsedStages,stageMapStage,stageMapAvailable,
   deck,hand,discard,
   enemy,enemyShield,
   enemyWeak,weakTurns,virus,virusDamage,turn,
@@ -539,6 +541,8 @@ function loadGame(){
   shopLimitBonus=data.shopLimitBonus||0;
 
   eventUsedStages=data.eventUsedStages||[];
+  stageMapStage=data.stageMapStage||0;
+  stageMapAvailable=data.stageMapAvailable||[];
 
   deck=data.deck||[];
   hand=data.hand||[];
@@ -1234,62 +1238,47 @@ function canFuseCards(){
  });
 }
 
-function openMap(){
- const fusionAvailable=canFuseCards();
+function createStageMap(){
  const nodes=[
   {type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
-  {type:"elite",name:"エリート",icon:"☠️",desc:"強敵に挑戦する"},
-  {
-   type:"rest",
-   name:"休憩地点",
-   icon:"🔧",
-   desc:hp>=maxHp?"体力満タン！休憩できません。":"体力を15回復"
-  },
+  {type:"elite",name:"エリート戦闘",icon:"☠️",desc:"強敵に挑戦する"},
+  {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
-  {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"}
+  {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
+  {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"}
  ];
-
- let choices;
-
+ const available=[Math.random()<0.5?nodes[0]:nodes[1]];
+ nodes.slice(2).forEach(node=>{if(Math.random()<0.5)available.push(node);});
  if(stage>=5){
-  choices=[
-   {type:"fusion",name:"カード融合",icon:"🔬",desc:fusionAvailable?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
-   ...nodes.filter(n=>
-    n.type==="rest"||
-    n.type==="event"&&!eventUsedStages.includes(stage)||
-    n.type==="shop"
-   ),
-   {type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"}
-  ];
-  if(Math.random()<0.05){
-   choices.splice(1,0,{type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"});
-  }
- }else{
-  choices=[
-   {type:"fusion",name:"カード融合",icon:"🔬",desc:fusionAvailable?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
-   ...shuffle(nodes.filter(n=>
-    n.type!=="event"||!eventUsedStages.includes(stage)
-   )).slice(0,3)
-  ];
+  available.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
+  if(Math.random()<0.05)available.push({type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"});
  }
-
- document.getElementById("mapProgress").textContent=
-  "作戦エリア "+stage+" // 次の進路を選択";
-
- document.getElementById("mapNodes").innerHTML=choices.map(n=>
- `<button class="map-node"
- onclick="chooseMapNode('${n.type}')"
- ${(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!fusionAvailable)?"disabled":""}
- style="${(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!fusionAvailable)?"opacity:.4;cursor:not-allowed;":""}">
- <span class="map-icon">${n.icon}</span>
- <strong>${n.name}</strong>
- <span class="map-desc">${n.desc}</span>
- </button>`
- ).join("");
-
- showScreen("mapScreen");
+ stageMapStage=stage;
+ stageMapAvailable=available.map(node=>node.type);
 }
 
+function openMap(){
+ if(stageMapStage!==stage||!Array.isArray(stageMapAvailable))createStageMap();
+ const nodeInfo={
+  battle:{type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
+  elite:{type:"elite",name:"エリート戦闘",icon:"☠️",desc:"強敵に挑戦する"},
+  rest:{type:"rest",name:"休憩地点",icon:"🔧",desc:hp>=maxHp?"体力満タン！休憩できません。":"体力を15回復"},
+  event:{type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
+  shop:{type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
+  fusion:{type:"fusion",name:"カード融合",icon:"🔬",desc:canFuseCards()?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
+  boss:{type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"},
+  rare:{type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"}
+ };
+ const choices=stageMapAvailable.map(type=>nodeInfo[type]).filter(Boolean);
+ document.getElementById("mapProgress").textContent="作戦エリア "+stage+" // 使用可能な進路を選択";
+ document.getElementById("mapNodes").innerHTML=choices.map(n=>{
+  const disabled=(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
+  return `<button class="map-node" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
+   <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${n.desc}</span>
+  </button>`;
+ }).join("")||'<p class="notice">このステージで選択できる作戦はありません。</p>';
+ showScreen("mapScreen");
+}
  
 function shopPurchaseLimit(){
  return 1+Math.max(0,shopLimitBonus);
@@ -1345,6 +1334,10 @@ function renderShop(){
 }
  
 function chooseMapNode(type){
+ if(!stageMapAvailable.includes(type)){
+  alert("この作戦項目は、このステージでは使用済みか出現していません。");
+  openMap();return;
+ }
  const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
  log("作戦マップ："+(mapNodeNames[type]||type)+"を選択。");
  if(type==="rest"&&hp>=maxHp){
@@ -1357,11 +1350,13 @@ function chooseMapNode(type){
    openMap();
    return;
   }
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   openFusion();
   return;
  }
 
  if(type==="rest"){
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   hp=Math.min(maxHp,hp+15);
   updateStatus();
   log("休憩地点で体力を15回復！");
@@ -1370,32 +1365,38 @@ function chooseMapNode(type){
  }
 
  if(type==="event"){
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   openEvent();
   return;
  }
 
  if(type==="shop"){
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   openShop();
   return;
  }
 
  if(type==="elite"){
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   startBattle(4);
   return;
  }
 
  if(type==="boss"){
   stage=5;
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   startBattle(5);
   return;
  }
 
  if(type==="rare"){
   stage5RareReturn=true;
+  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
   startBattle(6);
   return;
  }
 
+ stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
  startBattle();
 }
 
@@ -1515,7 +1516,7 @@ function finish(won){
 }
 
 function restart(){
- hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];credits=30;
+ hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];stageMapStage=0;stageMapAvailable=[];credits=30;
  shopPurchaseCounts={heal:0,card:0};
  shopLimitBonus=0;
  deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
