@@ -670,7 +670,7 @@ function shuffle(a){
 }
 function getCard(id){return cardPool.find(c=>c.id===id)}
 function hasGear(effect){return gear.some(g=>g.effect===effect)}
-function rarityName(r){return r==="rare"?"レア":r==="uncommon"?"アンコモン":"コモン"}
+function rarityName(r){return r==="legendary"?"レジェンド":r==="rare"?"レア":r==="uncommon"?"アンコモン":"コモン"}
 
 function showScreen(id){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
@@ -833,7 +833,7 @@ case "hack":
  case "counter":damageEnemy(c.value);shield+=c.value;log("反撃システム作動！");break;
   case "percent":
    const percentDamage=Math.ceil(enemy.hp*c.value);
-   damageEnemy(percentDamage,true);
+   enemy.hp=Math.max(0,enemy.hp-percentDamage);
    log("ハーフブレイカー！敵の現在HPを50%削った！");
    break;
  }
