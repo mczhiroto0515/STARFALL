@@ -445,13 +445,12 @@ const cardPool=[
 {id:"half_breaker",name:"ハーフブレイカー",cost:2,type:"percent",value:0.5,rarity:"legendary",exhaust:true,desc:"敵の現在HPを50%削る。使用後、戦闘から除外。"}
 ];
 
+// 敵の基本能力値。バランス調整はこの一覧を変更する。
 const enemies=[
-{name:"偵察ドローン",hp:42,attack:8,kind:"attack"},
-{name:"防衛ガーディアン",hp:58,attack:7,kind:"guard"},
-{name:"ハッカーユニット",hp:48,attack:9,kind:"hack"},
-{name:"強襲マシン",hp:65,attack:11,kind:"attack"},
-{name:"エリートセンチネル",hp:78,attack:10,kind:"elite"},
-{name:"NEXUSコア",hp:125,attack:13,kind:"boss"}
+ {name:"偵察ドローン",hp:42,attack:8,kind:"attack"},
+ {name:"防衛ガーディアン",hp:58,attack:7,kind:"guard"},
+ {name:"ハッカーユニット",hp:48,attack:9,kind:"hack"},
+ {name:"強襲マシン",hp:65,attack:11,kind:"attack"}
 ];
 const rareEnemies=[
  {name:"ファントム・スカウト",hp:58,attack:11,kind:"rare",stage:1},
@@ -460,6 +459,20 @@ const rareEnemies=[
  {name:"アサルト・タイラント",hp:112,attack:16,kind:"rare",stage:4},
  {name:"NEXUS・プロトタイプ",hp:145,attack:18,kind:"rare",stage:5}
 ];
+// エリートセンチネルは通常のエリート敵とは別枠の中ボス。
+const sentinelEnemy={name:"エリートセンチネル",hp:78,attack:10,kind:"elite",rank:"sentinel"};
+const finalBossEnemy={name:"NEXUSコア",hp:125,attack:13,kind:"boss",rank:"boss"};
+// 敵の成長率・エリート化倍率を一元管理する。
+const ENEMY_BALANCE={
+ normal:{hpPerStage:0.12,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ rare:{hpPerStage:0.20,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ elite:{hpPerStage:0.18,attackPerStage:1,hpMultiplier:1.5,attackMultiplier:1.25},
+ eliteRare:{hpPerStage:0.22,attackPerStage:1,hpMultiplier:1.35,attackMultiplier:1.2},
+ sentinel:{hpPerStage:0.18,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ boss:{hpPerStage:0,attackPerStage:0,hpMultiplier:1,attackMultiplier:1}
+};
+const eliteNormalEnemies=enemies.map(e=>({...e,name:e.name+"・エリート",rank:"elite"}));
+const eliteRareEnemies=rareEnemies.map(e=>({...e,name:e.name+"・エリート",rank:"eliteRare"}));
 let stage5RareReturn=false;
 
 
@@ -791,11 +804,10 @@ function drawCards(n){
 }
 
 
-function startBattle(enemyIndex=null){
+function startBattle(encounter=null){
  gameOver=false;
  rewardReady=false;
- // ステージごとに通常敵の出現率を変更する。
- // 配列の順番は「偵察ドローン・防衛ガーディアン・ハッカーユニット・強襲マシン」。
+ // ステージごとの通常敵出現率。配列順は通常敵一覧と同じ。
  const enemyWeights={
   1:[55,45,0,0],
   2:[25,30,30,15],
@@ -804,10 +816,17 @@ function startBattle(enemyIndex=null){
   5:[5,10,35,50]
  };
  let e;
- if(enemyIndex===6){
+ if(encounter==="elite"){
+  const availableRare=eliteRareEnemies.filter(enemyData=>enemyData.stage<=stage);
+  const pool=Math.random()<0.7||availableRare.length===0?eliteNormalEnemies:availableRare;
+  e=pool[Math.floor(Math.random()*pool.length)];
+  log("危険反応を検知！エリート敵 "+e.name+" が出現！");
+ }else if(encounter==="sentinel"){
+  e=sentinelEnemy;
+ }else if(encounter==="boss"){
+  e=finalBossEnemy;
+ }else if(encounter==="rare"){
   e=rareEnemies[Math.min(5,Math.max(1,stage))-1];
- }else if(enemyIndex!==null){
-  e=enemies[enemyIndex];
  }else if(Math.random()<0.05){
   e=rareEnemies[Math.min(5,Math.max(1,stage))-1];
   log("レア反応を検知！ "+e.name+" が出現！");
@@ -823,17 +842,20 @@ function startBattle(enemyIndex=null){
   e=enemies[chosen];
  }
 
- // ステージが進むほど敵を強化する。最終ボスの能力値は固定。
- const levelBonus=e.kind==="boss"?0:Math.max(0,stage-1);
- const hpRate=e.kind==="elite"?0.15:e.kind==="rare"?0.2:0.12;
- const scaledHp=Math.round(e.hp*(1+levelBonus*hpRate));
+ // ランク別の成長設定を参照して能力値を算出する。
+ const rank=e.rank||(e.kind==="rare"?"rare":e.kind==="boss"?"boss":"normal");
+ const balance=ENEMY_BALANCE[rank]||ENEMY_BALANCE.normal;
+ const levelBonus=Math.max(0,stage-1);
+ const baseHp=Math.round(e.hp*balance.hpMultiplier);
+ const scaledHp=Math.round(baseHp*(1+levelBonus*balance.hpPerStage));
+ const scaledAttack=Math.round(e.attack*balance.attackMultiplier)+levelBonus*balance.attackPerStage;
  enemy={
   ...e,
+  rank,
   hp:scaledHp,
   maxHp:scaledHp,
-  attack:e.attack+levelBonus
+  attack:scaledAttack
  };
-
  enemyShield=0;
  enemyWeak=0;
  weakTurns=0;
@@ -1389,21 +1411,21 @@ function chooseMapNode(type){
 
  if(type==="elite"){
   stageMapUsed.push(type);
-  startBattle(4);
+  startBattle("elite");
   return;
  }
 
  if(type==="boss"){
   stage=5;
   stageMapUsed.push(type);
-  startBattle(5);
+  startBattle("boss");
   return;
  }
 
  if(type==="rare"){
   stage5RareReturn=true;
   stageMapUsed.push(type);
-  startBattle(6);
+  startBattle("rare");
   return;
  }
 
