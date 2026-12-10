@@ -390,6 +390,92 @@ let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
 let energyPenalty=0;
 
+function saveGame(){
+ const saveData={
+  hp,maxHp,energy,shield,stage,credits,
+  eventUsedStages,
+  deck,hand,discard,
+  enemy,enemyShield,
+  enemyWeak,weakTurns,virus,virusDamage,turn,
+  hackedTurns,stolenAbility,enemyActionBlocked,
+  gameOver,rewardReady,
+  gear,logLines,energyPenalty,
+  cardPool
+ };
+
+ localStorage.setItem("STARFALL_SAVE",JSON.stringify(saveData));
+
+ alert("セーブ完了！次回からCONTINUEで再開できます。");
+}
+
+function loadGame(){
+ const saved=localStorage.getItem("STARFALL_SAVE");
+
+ if(!saved){
+  alert("セーブデータがありません。");
+  return;
+ }
+
+ try{
+  const data=JSON.parse(saved);
+
+  hp=data.hp;
+  maxHp=data.maxHp;
+  energy=data.energy;
+  shield=data.shield;
+  stage=data.stage;
+  credits=data.credits;
+
+  eventUsedStages=data.eventUsedStages||[];
+
+  deck=data.deck||[];
+  hand=data.hand||[];
+  discard=data.discard||[];
+
+  enemy=data.enemy;
+  enemyShield=data.enemyShield||0;
+
+  enemyWeak=data.enemyWeak||0;
+  weakTurns=data.weakTurns||0;
+  virus=data.virus||0;
+  virusDamage=data.virusDamage||0;
+  turn=data.turn||1;
+
+  hackedTurns=data.hackedTurns||0;
+  stolenAbility=data.stolenAbility||null;
+  enemyActionBlocked=data.enemyActionBlocked||false;
+
+  gameOver=data.gameOver||false;
+  rewardReady=data.rewardReady||false;
+
+  gear=data.gear||[];
+  logLines=data.logLines||[];
+  energyPenalty=data.energyPenalty||0;
+
+  cardPool.length=0;
+  cardPool.push(...data.cardPool);
+
+  document.getElementById("log").innerHTML=
+   logLines.map(x=>"<div>"+x+"</div>").join("");
+
+  if(rewardReady){
+   showRewards();
+  }else if(gameOver){
+   finish(false);
+  }else if(enemy){
+   showScreen("battleScreen");
+   render();
+  }else{
+   openMap();
+  }
+
+  alert("ロード完了！");
+
+ }catch(error){
+  alert("セーブデータの読み込みに失敗しました。");
+ }
+}
+ 
 function shuffle(a){
  for(let i=a.length-1;i>0;i--){
   let j=Math.floor(Math.random()*(i+1));
