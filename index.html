@@ -1149,6 +1149,7 @@ function chooseGear(effect){
   const g=gearPool.find(x=>x.effect===effect);
   if(!g)return;
   gear.push(g);
+  updateEquipmentDisplay();
   document.getElementById("equipmentRewards").innerHTML="<p>獲得："+g.name+"</p>";
  }else{
   document.getElementById("equipmentRewards").innerHTML="<p>装備なし</p>";
@@ -1688,6 +1689,11 @@ function cardBorder(type){
  }
 }
 
+function updateEquipmentDisplay(){
+ document.getElementById("equipment").textContent=
+  gear.length?gear.map(g=>g.name+"："+g.desc).join(" / "):"装備なし";
+}
+
 function render(){
  updateStatus();
 
@@ -1717,7 +1723,7 @@ document.getElementById("intent").textContent=
   </button>`;
  }).join("")||"<p class='notice'>手札がありません。ターンを終了してください。</p>";
 
- document.getElementById("equipment").textContent=gear.length?gear.map(g=>g.name+"："+g.desc).join(" / "):"装備なし";
+ updateEquipmentDisplay();
 
  document.getElementById("endButton").disabled=gameOver||rewardReady;
 }
