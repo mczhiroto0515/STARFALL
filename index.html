@@ -448,7 +448,10 @@ const cardPool=[
 {id:"overload",name:"オーバーロード",cost:3,type:"attack",value:27,rarity:"rare",desc:"敵に27ダメージ。"},
 {id:"repair",name:"フィールドパッチ",cost:1,type:"heal",value:8,rarity:"rare",desc:"体力を8回復。"},
 {id:"counter",name:"カウンターマトリクス",cost:1,type:"counter",value:6,rarity:"uncommon",desc:"6ダメージ、シールド6獲得。"},
-{id:"half_breaker",name:"ハーフブレイカー",cost:2,type:"percent",value:0.5,rarity:"legendary",exhaust:true,desc:"敵の現在HPを50%削る。使用後、戦闘から除外。"}
+{id:"half_breaker",name:"ハーフブレイカー",cost:2,type:"percent",value:0.5,rarity:"legendary",exhaust:true,special:true,desc:"敵の現在HPを50%削る。使用後、戦闘から除外。"},
+{id:"overkill",name:"オーバーキル",cost:2,type:"specialDamage",value:30,rarity:"legendary",exhaust:true,special:true,desc:"敵に30ダメージ。使用後、戦闘から除外。"},
+{id:"emp_grenade",name:"EMPグレネード",cost:1,type:"specialEMP",value:1,rarity:"legendary",exhaust:true,special:true,desc:"敵の次の行動を1回阻止。使用後、戦闘から除外。"},
+{id:"nano_repair",name:"緊急ナノ修復",cost:1,type:"specialHeal",value:25,rarity:"legendary",exhaust:true,special:true,desc:"自分のHPを25回復。使用後、戦闘から除外。"}
 ];
 
 // 敵の基本能力値。バランス調整はこの一覧を変更する。
@@ -961,8 +964,21 @@ case "hack":
   case "percent":
    const percentDamage=Math.ceil(enemy.hp*c.value);
    enemy.hp=Math.max(0,enemy.hp-percentDamage);
-   log("ハーフブレイカー！敵の現在HPを50%削った！");
+   log(c.name+"！敵の現在HPを"+Math.round(c.value*100)+"%削った！");
    break;
+ case "specialDamage":
+  damageEnemy(c.value);
+  log(c.name+"！敵に"+c.value+"ダメージ！");
+  break;
+ case "specialEMP":
+  enemyActionBlocked=true;
+  log(c.name+"！敵の次の行動を1回阻止する！");
+  break;
+ case "specialHeal":
+  const healed=Math.min(c.value,maxHp-hp);
+  hp+=healed;
+  log(c.name+"！HPを"+healed+"回復！");
+  break;
  }
  if(enemy.hp<=0){winBattle();return}
  render();
@@ -1219,7 +1235,7 @@ function winBattle(){
 
  if(hasGear("heal"))hp=Math.min(maxHp,hp+3);
  if(enemy&&enemy.kind==="rare"){
-  log("レア敵撃破！ハーフブレイカーを獲得できる！");
+  log("レア敵撃破！特別な使い捨てカードを獲得！");
  }
  rewardReady=true;
  showRewards();
@@ -1228,10 +1244,10 @@ function winBattle(){
 
 
 function showRewards(){
- const availableCards=cardPool.filter(c=>(c.evolutionLevel||0)===0);
+ const availableCards=cardPool.filter(c=>(c.evolutionLevel||0)===0&&!c.special);
  let choices;
  if(enemy&&enemy.kind==="rare"){
-  choices=[cardPool.find(c=>c.id==="half_breaker")];
+  choices=[shuffle(cardPool.filter(c=>c.special))[0]];
  }else{
   choices=shuffle(availableCards.filter(c=>c.id!=="half_breaker").slice()).slice(0,3);
  }
@@ -1303,7 +1319,7 @@ function canFuseCards(){
  });
  return Object.entries(counts).some(([id,n])=>{
   const c=getCard(id);
-  return c&&n>=2&&(c.evolutionLevel||0)<2;
+  return c&&!c.special&&n>=2&&(c.evolutionLevel||0)<2;
  });
 }
 
@@ -1515,7 +1531,7 @@ function shopCard(){
  if(shopPurchaseCounts.card>=shopPurchaseLimit()){alert("カードは購入上限に達しています。");return}
  if(credits<20){alert("資源が足りません。");return}
 
- const availableCards=cardPool.filter(c=>c.id!=="half_breaker");
+ const availableCards=cardPool.filter(c=>!c.special);
  if(!availableCards.length){
   alert("購入できるカードがありません。");
   return;
@@ -1651,7 +1667,7 @@ function openFusion(message){
 
  const cards=Object.entries(counts).filter(([id,n])=>{
   const c=getCard(id);
-  return c&&n>=2&&(c.evolutionLevel||0)<2;
+  return c&&!c.special&&n>=2&&(c.evolutionLevel||0)<2;
  });
 
  const cardHTML=cards.map(([id,n])=>{
