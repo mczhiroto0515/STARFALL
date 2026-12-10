@@ -473,6 +473,7 @@ let hp=100,maxHp=100,energy=3,shield=0,stage=1,credits=30;
 let eventUsedStages=[];
 let stageMapStage=0;
 let stageMapAvailable=[];
+let stageMapUsed=[];
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
 let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
  let enemyActionIndex=0;
@@ -490,7 +491,7 @@ async function saveGame(){
  const saveData={
   hp,maxHp,energy,shield,stage,credits,
   shopPurchaseCounts,shopLimitBonus,
-  eventUsedStages,stageMapStage,stageMapAvailable,
+  eventUsedStages,stageMapStage,stageMapAvailable,stageMapUsed,
   deck,hand,discard,
   enemy,enemyShield,
   enemyWeak,weakTurns,virus,virusDamage,turn,
@@ -543,6 +544,7 @@ function loadGame(){
   eventUsedStages=data.eventUsedStages||[];
   stageMapStage=data.stageMapStage||0;
   stageMapAvailable=data.stageMapAvailable||[];
+  stageMapUsed=data.stageMapUsed||[];
 
   deck=data.deck||[];
   hand=data.hand||[];
@@ -1255,6 +1257,7 @@ function createStageMap(){
  }
  stageMapStage=stage;
  stageMapAvailable=available.map(node=>node.type);
+ stageMapUsed=[];
 }
 
 function openMap(){
@@ -1272,9 +1275,11 @@ function openMap(){
  const choices=stageMapAvailable.map(type=>nodeInfo[type]).filter(Boolean);
  document.getElementById("mapProgress").textContent="作戦エリア "+stage+" // 使用可能な進路を選択";
  document.getElementById("mapNodes").innerHTML=choices.map(n=>{
-  const disabled=(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
+  const used=stageMapUsed.includes(n.type);
+  const disabled=used||(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
+  const desc=used?"使用済み："+n.desc:n.desc;
   return `<button class="map-node" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
-   <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${n.desc}</span>
+   <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${desc}</span>
   </button>`;
  }).join("")||'<p class="notice">このステージで選択できる作戦はありません。</p>';
  showScreen("mapScreen");
@@ -1334,7 +1339,7 @@ function renderShop(){
 }
  
 function chooseMapNode(type){
- if(!stageMapAvailable.includes(type)){
+ if(!stageMapAvailable.includes(type)||stageMapUsed.includes(type)){
   alert("この作戦項目は、このステージでは使用済みか出現していません。");
   openMap();return;
  }
@@ -1350,13 +1355,13 @@ function chooseMapNode(type){
    openMap();
    return;
   }
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   openFusion();
   return;
  }
 
  if(type==="rest"){
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   hp=Math.min(maxHp,hp+15);
   updateStatus();
   log("休憩地点で体力を15回復！");
@@ -1365,38 +1370,38 @@ function chooseMapNode(type){
  }
 
  if(type==="event"){
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   openEvent();
   return;
  }
 
  if(type==="shop"){
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   openShop();
   return;
  }
 
  if(type==="elite"){
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   startBattle(4);
   return;
  }
 
  if(type==="boss"){
   stage=5;
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   startBattle(5);
   return;
  }
 
  if(type==="rare"){
   stage5RareReturn=true;
-  stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+  stageMapUsed.push(type);
   startBattle(6);
   return;
  }
 
- stageMapAvailable=stageMapAvailable.filter(nodeType=>nodeType!==type);
+ stageMapUsed.push(type);
  startBattle();
 }
 
@@ -1516,7 +1521,7 @@ function finish(won){
 }
 
 function restart(){
- hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];stageMapStage=0;stageMapAvailable=[];credits=30;
+ hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];stageMapStage=0;stageMapAvailable=[];stageMapUsed=[];credits=30;
  shopPurchaseCounts={heal:0,card:0};
  shopLimitBonus=0;
  deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
