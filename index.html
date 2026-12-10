@@ -436,7 +436,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.03.07</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.03.08</span></footer>
 
 <script>
 const cardPool=[
@@ -1276,6 +1276,16 @@ function winBattle(){
   finish(true);
   return;
  }
+
+ // 戦闘勝利時の資源報酬。強敵ほど多く、ステージ進行でも少し増加する。
+ let baseCredits=30;
+ if(enemy&&(enemy.kind==="rare"||enemy.rank==="eliteRare"))baseCredits=60;
+ else if(enemy&&(enemy.kind==="sentinel"||enemy.rank==="sentinel"))baseCredits=50;
+ else if(enemy&&(enemy.rank==="elite"))baseCredits=45;
+ const stageBonus=Math.max(0,stage-1)*5;
+ const creditReward=baseCredits+stageBonus;
+ credits+=creditReward;
+ log("戦闘報酬：資源を"+creditReward+"獲得！（基本"+baseCredits+" + ステージ補正"+stageBonus+"）");
 
  if(hasGear("heal"))hp=Math.min(maxHp,hp+3);
  if(enemy&&enemy.kind==="rare"){
