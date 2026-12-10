@@ -696,7 +696,18 @@ function startBattle(enemyIndex=null){
  gameOver=false;
  rewardReady=false;
  const e=enemyIndex!==null?enemies[enemyIndex]:shuffle(enemies.slice(0,4))[0];
- enemy={...e,hp:e.hp,maxHp:e.hp};
+
+ // ステージが進むほど敵を強化する。最終ボスの能力値は固定。
+ const levelBonus=e.kind==="boss"?0:Math.max(0,stage-1);
+ const hpRate=e.kind==="elite"?0.15:0.12;
+ const scaledHp=Math.round(e.hp*(1+levelBonus*hpRate));
+ enemy={
+  ...e,
+  hp:scaledHp,
+  maxHp:scaledHp,
+  attack:e.attack+levelBonus
+ };
+
  enemyShield=0;
  enemyWeak=0;
  weakTurns=0;
