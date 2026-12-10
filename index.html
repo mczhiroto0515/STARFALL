@@ -186,6 +186,20 @@ DEBUG：NEXUS BREAKER
   </div>
   <button class="title-button" onclick="restart()">NEW GAME</button>
   <button class="title-button" onclick="loadGame()">CONTINUE</button>
+  <div class="panel" style="width:min(500px,95%);margin-top:20px;text-align:left">
+ <h2>復元コード</h2>
+ <p class="notice">以前発行した復元コードを入力してください。</p>
+
+ <textarea
+  id="restoreCodeInput"
+  placeholder="STARFALL復元コードを入力"
+  style="width:100%;min-height:90px;padding:12px;background:#080f1d;color:white;border:1px solid #496783;border-radius:8px;resize:vertical">
+ </textarea>
+
+ <button class="title-button" onclick="restoreFromCode()">
+  復元コードから再開
+ </button>
+</div>
   <div class="title-version">VER.0.5 // HUMANITY'S LAST STAND</div>
  </section>
 </div>
