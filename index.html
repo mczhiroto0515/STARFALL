@@ -151,6 +151,10 @@ button{border:0;border-radius:8px;padding:12px 15px;background:#167da0;color:whi
 .map-node.elite-node .map-icon{filter:drop-shadow(0 0 5px rgba(255,55,75,.8))}
 .map-node.elite-node .map-desc{color:#ffc0c8}
 .map-node.elite-node:disabled{border-color:#9a4654;box-shadow:none;filter:grayscale(.65)}
+.map-node.sentinel-node{background:linear-gradient(145deg,#67152a,#190914);border:2px solid #ff174f;box-shadow:0 0 15px rgba(255,23,79,.55),inset 0 0 22px rgba(255,23,79,.2);animation:sentinelPulse 1.8s ease-in-out infinite alternate}
+.map-node.sentinel-node strong{color:#ff718e;text-shadow:0 0 8px #ff174f}
+.map-node.sentinel-node .map-desc{color:#ffd0da}
+@keyframes sentinelPulse{from{box-shadow:0 0 8px rgba(255,23,79,.35),inset 0 0 12px rgba(255,23,79,.12)}to{box-shadow:0 0 18px rgba(255,23,79,.7),inset 0 0 24px rgba(255,23,79,.25)}}
 .map-icon{font-size:25px;display:block;margin-bottom:8px}
 .map-desc{font-size:11px;color:#b7c8dc;line-height:1.5}
 .map-route{color:#8ca6c4;font-size:12px;margin-bottom:12px}
@@ -492,6 +496,7 @@ let eventUsedStages=[];
 let stageMapStage=0;
 let stageMapAvailable=[];
 let stageMapUsed=[];
+let sentinelDefeated=false;
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
 let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
  let enemyActionIndex=0;
@@ -509,7 +514,7 @@ async function saveGame(){
  const saveData={
   hp,maxHp,energy,shield,stage,credits,
   shopPurchaseCounts,shopLimitBonus,
-  eventUsedStages,stageMapStage,stageMapAvailable,stageMapUsed,
+  eventUsedStages,stageMapStage,stageMapAvailable,stageMapUsed,sentinelDefeated,
   deck,hand,discard,
   enemy,enemyShield,
   enemyWeak,weakTurns,virus,virusDamage,turn,
@@ -563,6 +568,7 @@ function loadGame(){
   stageMapStage=data.stageMapStage||0;
   stageMapAvailable=data.stageMapAvailable||[];
   stageMapUsed=data.stageMapUsed||[];
+  sentinelDefeated=data.sentinelDefeated||false;
 
   deck=data.deck||[];
   hand=data.hand||[];
@@ -1167,6 +1173,10 @@ energy=Math.max(1,3+convertedEnergy+(hasGear("energy")?1:0)+stolenEnergyBonus-en
 
 function winBattle(){
  gameOver=true;
+ if(enemy&&enemy.rank==="sentinel"){
+  sentinelDefeated=true;
+  log("エリートセンチネル撃破！このミッション中、再出現しなくなった。");
+ }
 
  if(enemy && enemy.kind==="boss"){
   const missionActions=document.getElementById("missionActions");
@@ -1278,6 +1288,9 @@ function createStageMap(){
  ];
  // 戦闘ノードは通常70%、エリート30%で抽選する。
  const available=[Math.random()<0.7?nodes[0]:nodes[1]];
+ if(stage>=3&&!sentinelDefeated&&Math.random()<0.08){
+  available.push({type:"sentinel",name:"中ボス警戒区域",icon:"☠️",desc:"エリートセンチネルの強い反応を検知"});
+ }
  nodes.slice(2).forEach(node=>{if(Math.random()<0.5)available.push(node);});
  if(stage>=5){
   available.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
@@ -1298,7 +1311,8 @@ function openMap(){
   shop:{type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
   fusion:{type:"fusion",name:"カード融合",icon:"🔬",desc:canFuseCards()?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
   boss:{type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"},
-  rare:{type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"}
+  rare:{type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"},
+  sentinel:{type:"sentinel",name:"中ボス警戒区域",icon:"☠️",desc:"エリートセンチネルの強い反応を検知"}
  };
  const choices=stageMapAvailable.map(type=>nodeInfo[type]).filter(Boolean);
  document.getElementById("mapProgress").textContent="作戦エリア "+stage+" // 使用可能な進路を選択";
@@ -1306,7 +1320,7 @@ function openMap(){
   const used=stageMapUsed.includes(n.type);
   const disabled=used||(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
   const desc=used?"使用済み："+n.desc:n.desc;
-  return `<button class="map-node ${n.type==="elite"?"elite-node":""}" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
+  return `<button class="map-node ${n.type==="elite"?"elite-node":n.type==="sentinel"?"sentinel-node":""}" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
    <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${desc}</span>
   </button>`;
  }).join("")||'<p class="notice">このステージで選択できる作戦はありません。</p>';
@@ -1371,7 +1385,7 @@ function chooseMapNode(type){
   alert("この作戦項目は、このステージでは使用済みか出現していません。");
   openMap();return;
  }
- const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
+ const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",sentinel:"中ボス警戒区域",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
  log("作戦マップ："+(mapNodeNames[type]||type)+"を選択。");
  if(type==="rest"&&hp>=maxHp){
  alert("体力は満タンです。休憩する必要はありません！");
@@ -1412,6 +1426,12 @@ function chooseMapNode(type){
  if(type==="elite"){
   stageMapUsed.push(type);
   startBattle("elite");
+  return;
+ }
+
+ if(type==="sentinel"){
+  stageMapUsed.push(type);
+  startBattle("sentinel");
   return;
  }
 
@@ -1549,7 +1569,7 @@ function finish(won){
 }
 
 function restart(){
- hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];stageMapStage=0;stageMapAvailable=[];stageMapUsed=[];credits=30;
+ hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];stageMapStage=0;stageMapAvailable=[];stageMapUsed=[];sentinelDefeated=false;credits=30;
  shopPurchaseCounts={heal:0,card:0};
  shopLimitBonus=0;
  deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
