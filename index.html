@@ -47,6 +47,7 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .enemy.sentinel-enemy{border:2px solid #c58bff;background:linear-gradient(145deg,rgba(62,35,95,.72),rgba(16,10,30,.95));box-shadow:0 0 20px rgba(197,139,255,.42),inset 0 0 20px rgba(197,139,255,.15)}
 .enemy.sentinel-enemy .enemy-name{color:#d8b5ff;text-shadow:0 0 9px rgba(197,139,255,.8)}
 .enemy{background:#0b1424;border:1px solid #35506c;border-radius:8px;padding:14px;text-align:center}
+.enemy.rare-boss-enemy{border:2px solid #ffbd55;box-shadow:0 0 18px rgba(255,189,85,.22)}
 .enemy-name{font-size:19px;color:#ff9a9a;font-weight:bold}
 .enemy-hp{font-size:14px;margin:9px}
 .bar{height:9px;background:#26364b;border-radius:8px;overflow:hidden}
@@ -260,7 +261,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
   復元コードから再開
  </button>
 </div>
-  <div class="title-version">VER.0.01.01 // HUMANITY'S LAST STAND</div>
+  <div class="title-version">VER.0.02.03 // HUMANITY'S LAST STAND</div>
  </section>
 </div>
 
@@ -435,7 +436,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.01.01</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.02.03</span></footer>
 
 <script>
 const cardPool=[
@@ -448,7 +449,7 @@ const cardPool=[
 {id:"guard3",name:"緊急バリア",cost:0,type:"defend",value:5,rarity:"uncommon",desc:"シールドを5獲得。"},
 {id:"heal",name:"修理キット",cost:2,type:"heal",value:10,rarity:"uncommon",desc:"体力を10回復。"},
 {id:"heal2",name:"ナノ修復",cost:1,type:"heal",value:5,rarity:"common",desc:"体力を5回復。"},
-{id:"hack",name:"ハッキングパルス",cost:1,type:"hack",value:5,rarity:"common",desc:"敵の次の攻撃を5弱体化。"},
+{id:"hack",name:"ハッキングパルス",cost:2,type:"hack",value:5,rarity:"common",desc:"敵の次の攻撃を5弱体化。"},
 {id:"hack2",name:"システム侵入",cost:2,type:"hack",value:10,rarity:"rare",desc:"敵の次の攻撃を10弱体化。"},
 {id:"poison",name:"ウイルス注入",cost:1,type:"poison",value:3,rarity:"uncommon",desc:"敵に3ターン、毎ターン3ダメージ。"},
 {id:"weak",name:"シグナル妨害",cost:1,type:"weak",value:2,rarity:"uncommon",desc:"敵の次の2回の攻撃を2弱体化。"},
@@ -477,19 +478,20 @@ const rareEnemies=[
  {name:"アイアン・レヴナント",hp:82,attack:12,kind:"rare",stage:2},
  {name:"ネクロ・ハッカー",hp:88,attack:14,kind:"rare",stage:3},
  {name:"アサルト・タイラント",hp:112,attack:16,kind:"rare",stage:4},
- {name:"NEXUS・プロトタイプ",hp:145,attack:18,kind:"rare",stage:5}
+ {name:"NEXUS・プロトタイプ",hp:145,attack:18,kind:"rare",stage:5,rank:"rareBoss"}
 ];
 // エリートセンチネルは通常のエリート敵とは別枠の中ボス。
 const sentinelEnemy={name:"エリートセンチネル",hp:78,attack:10,kind:"elite",rank:"sentinel"};
-const finalBossEnemy={name:"NEXUSコア",hp:125,attack:13,kind:"boss",rank:"boss"};
+const finalBossEnemy={name:"NEXUSコア",hp:210,attack:17,kind:"boss",rank:"boss"};
 // 敵の成長率・エリート化倍率を一元管理する。
 const ENEMY_BALANCE={
- normal:{hpPerStage:0.12,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
- rare:{hpPerStage:0.20,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
- elite:{hpPerStage:0.18,attackPerStage:1,hpMultiplier:1.5,attackMultiplier:1.25},
- eliteRare:{hpPerStage:0.22,attackPerStage:1,hpMultiplier:1.35,attackMultiplier:1.2},
- sentinel:{hpPerStage:0.15,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
- boss:{hpPerStage:0,attackPerStage:0,hpMultiplier:1,attackMultiplier:1}
+ normal:{hpPerStage:0.10,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ rare:{hpPerStage:0.16,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ elite:{hpPerStage:0.14,attackPerStage:1,hpMultiplier:1.4,attackMultiplier:1.2},
+ eliteRare:{hpPerStage:0.18,attackPerStage:1,hpMultiplier:1.3,attackMultiplier:1.15},
+ sentinel:{hpPerStage:0.12,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
+ boss:{hpPerStage:0,attackPerStage:0,hpMultiplier:1,attackMultiplier:1},
+ rareBoss:{hpPerStage:0,attackPerStage:0,hpMultiplier:1.8,attackMultiplier:1.2}
 };
 const eliteNormalEnemies=enemies.map(e=>({...e,name:e.name+"・改",rank:"elite",eliteSkill:e.kind}));
 const eliteRareEnemies=rareEnemies.map(e=>({...e,name:e.name+"・改",rank:"eliteRare",eliteSkill:"overload"}));
@@ -1045,9 +1047,9 @@ function enemyAttack(base){
    {type:"double",value:7,label:"制圧連撃 7×2"}
   ],
   boss:[
-   {type:"heavy",value:20,label:"NEXUS砲撃 20"},
-   {type:"shield",value:15,label:"NEXUSシールド展開"},
-   {type:"double",value:8,label:"連続攻撃 8×2"},
+   {type:"heavy",value:24,label:"NEXUS砲撃 24"},
+   {type:"shield",value:18,label:"NEXUSシールド展開 18"},
+   {type:"double",value:9,label:"連続攻撃 9×2"},
    {type:"disrupt",value:1,label:"エネルギー妨害"}
   ],
   rare:[
@@ -1980,9 +1982,10 @@ function render(){
  updateStatus();
 
  if(enemy){
-  document.getElementById("enemyName").textContent=(enemy.rank==="sentinel"?"◆ ":((enemy.rank==="elite"||enemy.rank==="eliteRare")?"⚠️ ":""))+enemy.name;
+  document.getElementById("enemyName").textContent=(enemy.rank==="rareBoss"?"★ レアラスボス // ":enemy.rank==="sentinel"?"◆ ":((enemy.rank==="elite"||enemy.rank==="eliteRare")?"⚠️ ":""))+enemy.name;
    document.querySelector(".enemy").classList.toggle("elite-enemy",enemy.rank==="elite"||enemy.rank==="eliteRare");
    document.querySelector(".enemy").classList.toggle("sentinel-enemy",enemy.rank==="sentinel");
+   document.querySelector(".enemy").classList.toggle("rare-boss-enemy",enemy.rank==="rareBoss");
   document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // シールド "+enemyShield:"");
   document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
 
