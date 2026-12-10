@@ -395,16 +395,28 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 </div>
 
 
-<!-- カード融合画面 -->
+<!-- 強化・融合施設メニュー -->
+<div class="screen" id="fusionHubScreen">
+ <section class="panel">
+  <h2>強化・融合施設</h2>
+  <p class="notice">同じカード2枚なら強化、異なるカード2枚なら融合できます。</p>
+  <div class="actions">
+   <button id="fusionHubEnhance" onclick="openEnhancement()">カード強化</button>
+   <button id="fusionHubMix" onclick="openCardFusion()">カード融合</button>
+   <button class="secondary" onclick="fusionLeave()">施設を出る</button>
+  </div>
+ </section>
+</div>
+<!-- カード強化・融合画面 -->
 <div class="screen" id="fusionScreen">
  <section class="panel">
-  <h2>カード融合施設</h2>
-  <p class="notice">同じカードを2枚選択して、新たなカードへ進化させよう。</p>
+  <h2 id="fusionTitle">カード強化</h2>
+  <p class="notice" id="fusionInstruction">同じカードを2枚選択して進化させよう。</p>
   <div class="reward-grid" id="fusionCards"></div>
   <p id="fusionMessage" class="notice">融合するカードを選択してください。</p>
   <div class="actions">
    <button onclick="confirmFusion()" id="fusionButton" disabled>カードを融合する</button>
-   <button class="secondary" onclick="fusionLeave()">施設を出る</button>
+   <button class="secondary" onclick="openFusion()">施設メニューへ戻る</button>
   </div>
  </section>
 </div>
@@ -436,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.03.08</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.10</span></footer>
 
 <script>
 const cardPool=[
@@ -553,7 +565,8 @@ enemyActionIndex,
   eventResultText:document.getElementById("eventResultText").textContent,
   fusionCardsHTML:document.getElementById("fusionCards").innerHTML,
   fusionMessage:document.getElementById("fusionMessage").textContent,
-  fusionSelection
+  fusionSelection,
+  fusionMode
  };
 
  localStorage.setItem("STARFALL_SAVE",JSON.stringify(saveData));
@@ -653,10 +666,8 @@ function loadGame(){
    data.fusionMessage||"";
 
   fusionSelection=data.fusionSelection||[];
-
-  document.getElementById("fusionButton").disabled=
-   fusionSelection.length!==2||
-   fusionSelection[0]!==fusionSelection[1];
+  fusionMode=data.fusionMode||"enhance";
+  document.getElementById("fusionButton").disabled=fusionSelection.length!==2||(fusionMode==="enhance"?fusionSelection[0]!==fusionSelection[1]:fusionSelection[0]===fusionSelection[1]);
 
   logLines=data.logLines||[];
 
@@ -787,6 +798,7 @@ function getCard(id){return cardPool.find(c=>c.id===id)}
 function hasGear(effect){return gear.some(g=>g.effect===effect)}
 
 function cardDisplayEffect(c){
+ if(c.type==="fusion"&&Array.isArray(c.effects))return c.effects.map(fusionEffectDescription).join("／");
  const hasDamage=hasGear("damage");
  const hasDefend=hasGear("defend");
  const hasHack=hasGear("hack");
@@ -947,6 +959,18 @@ function damageEnemy(amount,ignoreShield=false){
  return amount;
 }
 
+function applyFusionEffect(e){
+ const v=e.value;
+ switch(e.type){
+ case "attack":damageEnemy(v);break;case "multi":for(let i=0;i<3;i++)damageEnemy(v);break;
+ case "defend":shield+=v+(hasGear("defend")?3:0);log("融合効果：シールド獲得！");break;
+ case "heal":{const n=Math.min(v,maxHp-hp);hp+=n;log("融合効果：HPを"+n+"回復！");break;}
+ case "hack":enemyWeak+=v+(hasGear("hack")?3:0);weakTurns=1;hackedTurns=2;enemyActionBlocked=true;stolenAbility=enemy.kind==="guard"?"shield":enemy.kind==="hack"?"energy":enemy.kind==="elite"?"power":enemy.kind==="boss"?"boss":"attack";log("融合効果：敵をハッキング！");break;
+ case "weak":enemyWeak+=v;weakTurns=2;log("融合効果：敵を弱体化！");break;
+ case "poison":virus=3;virusDamage=v+(hasGear("virus")?2:0);log("融合効果：ウイルス感染！");break;
+ case "draw":drawCards(v);log("融合効果：カードを"+v+"枚引いた！");break;case "energy":energy+=v;log("融合効果：エネルギー+"+v+"！");break;case "pierce":damageEnemy(v,true);break;
+ }
+}
 function playCard(index){
  if(gameOver||rewardReady)return;
  const id=hand[index],c=getCard(id);
@@ -960,6 +984,7 @@ function playCard(index){
  }
 
  switch(c.type){
+ case "fusion":c.effects.forEach(applyFusionEffect);log(c.name+"の融合効果を発動！");break;
  case "attack":damageEnemy(c.value);log(c.name+"を使用。");break;
  case "multi":
   for(let i=0;i<3;i++)damageEnemy(c.value);
@@ -1366,16 +1391,12 @@ function continueMission(){
 }
 
 
-function canFuseCards(){
- const counts={};
- deck.forEach(id=>{
-  counts[id]=(counts[id]||0)+1;
- });
- return Object.entries(counts).some(([id,n])=>{
-  const c=getCard(id);
-  return c&&!c.special&&n>=2&&(c.evolutionLevel||0)<2;
- });
+function canEnhanceCards(){
+ const counts={};deck.forEach(id=>counts[id]=(counts[id]||0)+1);
+ return Object.entries(counts).some(([id,n])=>{const c=getCard(id);return c&&!c.special&&n>=2&&(c.evolutionLevel||0)<2;});
 }
+function canMixCards(){const ids=deck.filter(id=>{const c=getCard(id);return c&&!c.special;});return new Set(ids).size>=2;}
+function canFuseCards(){return canEnhanceCards()||canMixCards();}
 
 function createStageMap(){
  const nodes=[
@@ -1384,7 +1405,7 @@ function createStageMap(){
   {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
-  {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"}
+  {type:"fusion",name:"強化・融合施設",icon:"🔬",desc:"カード強化または異なるカードの融合"}
  ];
  // 作戦マップの戦闘ノード出現率。ここを変更するだけで全ステージを調整可能。
  const MAP_ENCOUNTER_RATES={
@@ -1425,7 +1446,7 @@ function openMap(){
   rest:{type:"rest",name:"休憩地点",icon:"🔧",desc:hp>=maxHp?"体力満タン！休憩できません。":"体力を15回復"},
   event:{type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   shop:{type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
-  fusion:{type:"fusion",name:"カード融合",icon:"🔬",desc:canFuseCards()?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
+  fusion:{type:"fusion",name:"強化・融合施設",icon:"🔬",desc:canFuseCards()?"カード強化・カード融合が可能":"素材カードが足りません"},
   boss:{type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"},
   rare:{type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"}
  };
@@ -1841,72 +1862,55 @@ let fusionSelection=[];
 
 
 
-function openFusion(message){
- fusionSelection=[];
-
- document.getElementById("fusionMessage").textContent=
-  message||"融合する同じカードを2枚選択してください。";
-
+function openFusion(){
+ document.getElementById("fusionHubEnhance").disabled=!canEnhanceCards();
+ document.getElementById("fusionHubMix").disabled=!canMixCards();
+ showScreen("fusionHubScreen");
+}
+function openEnhancement(message){
+ fusionMode="enhance";fusionSelection=[];
+ document.getElementById("fusionTitle").textContent="カード強化";
+ document.getElementById("fusionInstruction").textContent="同じカードを2枚選択して、カードを進化させよう。";
+ document.getElementById("fusionButton").textContent="カードを強化する";
+ document.getElementById("fusionMessage").textContent=message||"強化する同じカードを2枚選択してください。";
  document.getElementById("fusionButton").disabled=true;
-
- const counts={};
- deck.forEach(id=>{
-  counts[id]=(counts[id]||0)+1;
- });
-
- const cards=Object.entries(counts).filter(([id,n])=>{
-  const c=getCard(id);
-  return c&&!c.special&&n>=2&&(c.evolutionLevel||0)<2;
- });
-
- const cardHTML=cards.map(([id,n])=>{
-  const c=getCard(id);
-  const level=c.evolutionLevel||0;
-  const levelName=level===0?"通常":level===1?"進化Ⅰ":"進化Ⅱ";
-
-  return `<button class="reward" onclick="selectFusion('${id}')">
-  <strong>${c.name}</strong>
-  進化段階：${levelName}
-  所持数：${n}枚
-  <div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div>
-  <div class="rarity">${c.desc}</div>
-  </button>`;
- }).join("");
-
- document.getElementById("fusionCards").innerHTML=
-  cardHTML||"<p class='notice'>融合できるカードがありません。デッキに同じカードが2枚以上あり、進化段階が最大でないカードが必要です。</p>";
-
- if(!cards.length){
-  document.getElementById("fusionMessage").textContent=
-   "現在、融合できるカードがありません。施設を出て作戦マップに戻ってください。";
- }
-
+ const counts={};deck.forEach(id=>counts[id]=(counts[id]||0)+1);
+ const cards=Object.entries(counts).filter(([id,n])=>{const c=getCard(id);return c&&!c.special&&n>=2&&(c.evolutionLevel||0)<2;});
+ document.getElementById("fusionCards").innerHTML=cards.map(([id,n])=>{
+  const c=getCard(id),lv=c.evolutionLevel||0;
+  return `<button class="reward" onclick="selectFusion('${id}')"><strong>${c.name}</strong>進化段階：${lv===0?"通常":"進化Ⅰ"}　所持数：${n}枚<div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div><div class="rarity">${c.desc}</div></button>`;
+ }).join("")||"<p class='notice'>強化できるカードがありません。</p>";
  showScreen("fusionScreen");
 }
-
-
+function openCardFusion(message){
+ fusionMode="mix";fusionSelection=[];
+ document.getElementById("fusionTitle").textContent="カード融合";
+ document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方のカードから効果候補を集め、1〜3個をランダムに組み合わせる。";
+ document.getElementById("fusionButton").textContent="カードを融合する";
+ document.getElementById("fusionMessage").textContent=message||"融合する異なるカードを2枚選択してください。";
+ document.getElementById("fusionButton").disabled=true;
+ const counts={};deck.forEach(id=>counts[id]=(counts[id]||0)+1);
+ const cards=Object.entries(counts).filter(([id])=>{const c=getCard(id);return c&&!c.special;});
+ document.getElementById("fusionCards").innerHTML=cards.map(([id,n])=>{
+  const c=getCard(id);
+  return `<button class="reward" onclick="selectFusion('${id}')"><strong>${c.name}</strong>所持数：${n}枚<div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div><div class="rarity">${c.desc}</div></button>`;
+ }).join("")||"<p class='notice'>融合できるカードがありません。</p>";
+ showScreen("fusionScreen");
+}
 function selectFusion(id){
  if(fusionSelection.length>=2)return;
-
- fusionSelection.push(id);
-
- document.getElementById("fusionMessage").textContent=
- "選択中："+getCard(id).name+"（"+fusionSelection.length+"/2）";
-
- if(fusionSelection.length===2){
-  if(fusionSelection[0]!==fusionSelection[1]){
-   fusionSelection=[];
-   document.getElementById("fusionMessage").textContent=
-   "同じカードを2枚選択してください。";
-   return;
+ if(fusionSelection.length===1){
+  const same=fusionSelection[0]===id;
+  if((fusionMode==="enhance"&&!same)||(fusionMode==="mix"&&same)){
+   document.getElementById("fusionMessage").textContent=fusionMode==="enhance"?"カード強化では同じカードを2枚選択してください。":"カード融合では異なるカードを選択してください。";return;
   }
-
-  document.getElementById("fusionButton").disabled=false;
  }
+ fusionSelection.push(id);
+ document.getElementById("fusionMessage").textContent="選択中："+fusionSelection.map(x=>getCard(x).name).join(" ＋ ")+"（"+fusionSelection.length+"/2）";
+ if(fusionSelection.length===2)document.getElementById("fusionButton").disabled=false;
 }
-
-
-function confirmFusion(){
+function confirmFusion(){if(fusionMode==="mix")confirmCardFusion();else confirmEnhancement();}
+function confirmEnhancement(){
  if(fusionSelection.length!==2)return;
 
  const id=fusionSelection[0];
@@ -2022,9 +2026,41 @@ function confirmFusion(){
  updateStatus();
  log("カード融合：2枚を消費し「"+evolved.name+"」を獲得。");
 
- openFusion("進化成功！ "+evolved.name+"を獲得！ 続けて融合できます！");
+ openEnhancement("強化成功！ "+evolved.name+"を獲得！ 続けて強化できます！");
 }
 
+
+function fusionEffectCandidates(c){
+ const v=c.value,weight=c.rarity==="rare" ? 0.65 : c.rarity==="uncommon" ? 0.85 : 1;
+ const o=[],add=(type,value,w=weight)=>o.push({type,value,weight:w});
+ switch(c.type){
+ case "attack":add("attack",v);break;case "multi":add("multi",v,0.65);break;case "defend":add("defend",v);break;case "heal":add("heal",v,0.8);break;
+ case "hack":add("hack",v,0.55);break;case "weak":add("weak",v,0.8);break;case "poison":add("poison",v,0.75);break;case "draw":add("draw",v,0.6);break;
+ case "energy":add("energy",v,0.45);break;case "pierce":add("pierce",v,0.55);break;case "drain":add("attack",v,0.8);add("defend",4,0.8);break;case "counter":add("attack",v,0.8);add("defend",v,0.8);break;
+ }return o;
+}
+function weightedFusionPick(a){let total=a.reduce((n,x)=>n+x.weight,0),r=Math.random()*total;for(const x of a){r-=x.weight;if(r<=0)return x;}return a[a.length-1];}
+function fusionEffectDescription(e){
+ const labels={attack:"攻撃",multi:"3連撃",defend:"シールド",heal:"回復",hack:"ハッキング",weak:"弱体化",poison:"ウイルス",draw:"ドロー",energy:"エネルギー獲得",pierce:"貫通攻撃"};
+ return (labels[e.type]||e.type)+"（"+e.value+(e.type==="multi"?"×3":"")+"）";
+}
+function confirmCardFusion(){
+ if(fusionSelection.length!==2||fusionSelection[0]===fusionSelection[1])return;
+ const ids=[...fusionSelection],ix=ids.map(id=>deck.indexOf(id));if(ix.some(i=>i<0))return;
+ const a=getCard(ids[0]),b=getCard(ids[1]);if(!a||!b||a.special||b.special)return;
+ const pool=[...fusionEffectCandidates(a),...fusionEffectCandidates(b)];
+ if(!pool.length){document.getElementById("fusionMessage").textContent="この組み合わせから融合効果を作れません。";return;}
+ const count=Math.min(pool.length,1+Math.floor(Math.random()*3)),effects=[];
+ while(effects.length<count){const e=weightedFusionPick(pool);effects.push({type:e.type,value:e.value});pool.splice(pool.indexOf(e),1);}
+ const ranks=["common","uncommon","rare","legendary"],avg=(Math.max(0,ranks.indexOf(a.rarity))+Math.max(0,ranks.indexOf(b.rarity)))/2;
+ const rarity=ranks[Math.min(3,Math.floor(avg+(count===3?1:0)))],cost=Math.min(4,Math.max(1,Math.ceil((a.cost+b.cost)/2)+(count===3?1:0)));
+ const starts=["ネオ","オメガ","ヴォイド","プラズマ","NEXUS","フォトン","アストラル","ゼロ"],ends=["・リンク","・プロトコル","・ドミニオン","・リアクター","・バースト","・システム","・マトリクス"];
+ let name;do{name=starts[Math.floor(Math.random()*starts.length)]+ends[Math.floor(Math.random()*ends.length)];}while(cardPool.some(c=>c.name===name));
+ const card={id:"fusion_"+Date.now()+"_"+Math.floor(Math.random()*1000000),name,cost,type:"fusion",value:0,rarity,effects,sourceCards:ids.slice(),desc:"融合効果："+effects.map(fusionEffectDescription).join("／")+"。選ばれた効果をすべて発動する。"};
+ const hi=Math.max(ix[0],ix[1]),lo=Math.min(ix[0],ix[1]);deck.splice(hi,1);deck.splice(lo,1);cardPool.push(card);deck.push(card.id);updateStatus();
+ log("カード融合成功："+a.name+"＋"+b.name+"から「"+card.name+"」が誕生！");
+ openCardFusion("融合成功！ "+card.name+"（効果"+count+"個）を獲得！");
+}
 
 function fusionLeave(){
  openMap();
