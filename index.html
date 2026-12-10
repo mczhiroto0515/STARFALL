@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.06.19</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.06.20</span></footer>
 
 <script>
 const cardPool=[
@@ -991,20 +991,20 @@ function applyFusionEffect(e,result){
  switch(e.type){
  case "attack":{
   const bonus=hasGear("damage")?2:0,d=fusionDealDamage(v,false,result);
-  log("融合効果：攻撃（基礎"+v+(bonus?"／照準チップ+"+bonus:"")+"）→ "+fusionDamageLabel(d));break;
+  log("融合効果：攻撃 → "+fusionDamageLabel(d));break;
  }
  case "multi":{
   const bonus=hasGear("damage")?2:0,hits=[];
   for(let i=0;i<3;i++)hits.push(fusionDealDamage(v,false,result));
-  log("融合効果：3連撃（基礎"+v+(bonus?"／照準チップ+"+bonus+"を各1発に適用":"")+"）／"+hits.map((d,i)=>(i+1)+"発目 "+fusionDamageLabel(d)).join("、")+"／合計 "+hits.reduce((n,d)=>n+d.total,0)+"ダメージ");break;
+  log("融合効果：3連撃／"+hits.map((d,i)=>(i+1)+"発目 "+fusionDamageLabel(d)).join("、")+"／合計 "+hits.reduce((n,d)=>n+d.total,0)+"ダメージ");break;
  }
  case "defend":{
   const gained=v+(hasGear("defend")?3:0);shield+=gained;
-  log("融合効果：シールド+"+gained+"（基礎"+v+(hasGear("defend")?"＋装備効果3":"")+"）");break;
+  log("融合効果：シールドを"+gained+"獲得！");break;
  }
  case "heal":{
   const n=Math.min(v,maxHp-hp);hp+=n;
-  log("融合効果：HPを"+n+"回復（効果値"+v+"／回復上限"+maxHp+"）");break;
+  log("融合効果：HPを"+n+"回復！");break;
  }
  case "hack":{
   const amount=v+(hasGear("hack")?3:0);enemyWeak+=amount;weakTurns=1;hackedTurns=2;enemyActionBlocked=true;
@@ -1021,7 +1021,7 @@ function applyFusionEffect(e,result){
  case "energy":energy+=v;log("融合効果：エネルギー+"+v+"（現在"+energy+"）");break;
  case "pierce":{
   const bonus=hasGear("damage")?2:0,d=fusionDealDamage(v,true,result);
-  log("融合効果：貫通攻撃（基礎"+v+(bonus?"／照準チップ+"+bonus:"")+"）→ "+fusionDamageLabel(d));break;
+  log("融合効果：貫通攻撃 → "+fusionDamageLabel(d));break;
  }
  }
 }
@@ -1131,10 +1131,10 @@ case "hack":
    removeFrom(discard);
    const poolIndex=cardPool.findIndex(card=>card.id===id);
    if(poolIndex>=0)cardPool.splice(poolIndex,1);
-   log("消滅判定："+chance.toFixed(1)+"% → 融合カードが消滅！デッキから永久に除外された。");
+   log("融合カードが崩壊した！カードは完全に消失した……");
   }else{
    discard.push(id);
-   log("消滅判定："+chance.toFixed(1)+"% → 消滅せず、捨て札に戻った。");
+   log("融合カードは崩壊を免れた。捨て札に戻った。");
   }
  }
  if(enemy.hp<=0){winBattle();return}
@@ -1988,7 +1988,7 @@ function openEnhancement(message){
 function openCardFusion(message){
  fusionMode="mix";fusionSelection=[];
  document.getElementById("fusionTitle").textContent="カード融合";
- document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方から効果を1つずつ引き継ぎ、低確率で追加効果を獲得。効果値には種類ごとの上限があり、効果数に応じて必要コストも上がる。";
+ document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方から効果を1つずつ引き継ぎ、低確率で追加効果を獲得。能力ごとに強さの上限があり、効果数に応じて必要コストも上がる。";
  document.getElementById("fusionButton").textContent="カードを融合する";
  document.getElementById("fusionMessage").textContent=message||"融合する異なるカードを2枚選択してください。";
  document.getElementById("fusionButton").disabled=true;
