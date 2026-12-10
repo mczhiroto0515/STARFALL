@@ -727,30 +727,47 @@ function chooseMapNode(type){
  }
 }
 
-function openShop(){
- showScreen("shopScreen");
-}
+
 function shopHeal(){
  if(credits<10){alert("資源が足りません。");return}
  if(hp>=maxHp){alert("体力は満タンです。");return}
+
  credits-=10;
  hp=Math.min(maxHp,hp+15);
  updateStatus();
  log("ショップで修理キットを購入。");
- startBattle();
+
+ if(stage>=3){
+  openMap();
+ }else{
+  startBattle();
+ }
 }
+
 function shopCard(){
  if(credits<20){alert("資源が足りません。");return}
+
  credits-=20;
  const c=shuffle(cardPool.slice())[0];
  deck.push(c.id);
  updateStatus();
  log("ショップで"+c.name+"を購入。");
- startBattle();
+
+ if(stage>=3){
+  openMap();
+ }else{
+  startBattle();
+ }
 }
+
 function shopLeave(){
  log("ショップを後にした。");
- startBattle();
+
+ if(stage>=3){
+  openMap();
+ }else{
+  startBattle();
+ }
 }
 
 function openEvent(){
