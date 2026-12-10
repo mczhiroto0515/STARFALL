@@ -710,6 +710,27 @@ function openShop(){
  showScreen("shopScreen");
 }
  
+ function debugUltimate(){
+ if(!confirm("NEXUS BREAKERを発動しますか？"))return;
+
+ hp=maxHp;
+ energy=99;
+ shield=999;
+ credits=9999;
+
+ if(enemy){
+  enemy.hp=0;
+  log("NEXUS BREAKER発動！敵を完全消去！");
+  winBattle();
+ }else{
+  log("NEXUS BREAKER発動！");
+ }
+
+ updateStatus();
+ render();
+ alert("NEXUS BREAKER 発動完了！");
+}
+ 
 function chooseMapNode(type){
  alert("選択された進路："+type);
  alert("休憩処理開始");
