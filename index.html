@@ -1607,7 +1607,7 @@ function shopRemoveCard(id){
 function shopRareCard(){
  if(shopPurchaseCounts.rareCard>=shopPurchaseLimit()){alert("レアカードは購入上限に達しています。");return}
  if(credits<50){alert("資源が足りません。");return}
- const available=cardPool.filter(c=>c.rarity==="rare"&&!c.special);
+ const available=cardPool.filter(c=>c.rarity==="rare"&&!c.special&&c.type!=="fusion");
  if(!available.length){alert("購入できるレアカードがありません。");return}
  const c=available[Math.floor(Math.random()*available.length)];
  credits-=50;
