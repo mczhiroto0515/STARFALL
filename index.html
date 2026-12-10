@@ -695,7 +695,29 @@ function drawCards(n){
 function startBattle(enemyIndex=null){
  gameOver=false;
  rewardReady=false;
- const e=enemyIndex!==null?enemies[enemyIndex]:shuffle(enemies.slice(0,4))[0];
+ // ステージごとに通常敵の出現率を変更する。
+ // 配列の順番は「偵察ドローン・防衛ガーディアン・ハッカーユニット・強襲マシン」。
+ const enemyWeights={
+  1:[55,45,0,0],
+  2:[25,30,30,15],
+  3:[20,20,35,25],
+  4:[10,15,35,40],
+  5:[5,10,35,50]
+ };
+ let e;
+ if(enemyIndex!==null){
+  e=enemies[enemyIndex];
+ }else{
+  const weights=enemyWeights[Math.min(5,Math.max(1,stage))];
+  const total=weights.reduce((sum,value)=>sum+value,0);
+  let roll=Math.random()*total;
+  let chosen=0;
+  for(let i=0;i<weights.length;i++){
+   roll-=weights[i];
+   if(roll<0){chosen=i;break;}
+  }
+  e=enemies[chosen];
+ }
 
  // ステージが進むほど敵を強化する。最終ボスの能力値は固定。
  const levelBonus=e.kind==="boss"?0:Math.max(0,stage-1);
