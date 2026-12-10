@@ -960,38 +960,40 @@ function updateStatus(){
  document.getElementById("credits").textContent="資源："+credits;
 }
 
+
 function cardBorder(type){
  switch(type){
   case "attack":
   case "multi":
   case "pierce":
-   return "#ff4d5e";
+   return "linear-gradient(#ff4d5e,#ff4d5e)";
 
   case "defend":
-   return "#45a5ff";
+   return "linear-gradient(#45a5ff,#45a5ff)";
 
   case "heal":
-   return "#45df8b";
+   return "linear-gradient(#45df8b,#45df8b)";
 
   case "hack":
   case "weak":
-   return "#b47aff";
+   return "linear-gradient(#b47aff,#b47aff)";
 
   case "poison":
-   return "#b4e34b";
+   return "linear-gradient(#b4e34b,#b4e34b)";
 
   case "draw":
   case "energy":
-   return "#ffd34e";
+   return "linear-gradient(#ffd34e,#ffd34e)";
 
   case "drain":
   case "counter":
    return "conic-gradient(#ff4d5e 0deg 180deg,#45a5ff 180deg 360deg)";
 
   default:
-   return "#aebed0";
+   return "linear-gradient(#aebed0,#aebed0)";
  }
 }
+
 
 function render(){
  updateStatus();
