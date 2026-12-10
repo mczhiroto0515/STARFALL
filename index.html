@@ -1179,7 +1179,19 @@ function continueMission(){
 }
 
 
+function canFuseCards(){
+ const counts={};
+ deck.forEach(id=>{
+  counts[id]=(counts[id]||0)+1;
+ });
+ return Object.entries(counts).some(([id,n])=>{
+  const c=getCard(id);
+  return c&&n>=2&&(c.evolutionLevel||0)<2;
+ });
+}
+
 function openMap(){
+ const fusionAvailable=canFuseCards();
  const nodes=[
   {type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
   {type:"elite",name:"エリート",icon:"☠️",desc:"強敵に挑戦する"},
@@ -1197,7 +1209,7 @@ function openMap(){
 
  if(stage>=5){
   choices=[
-   {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
+   {type:"fusion",name:"カード融合",icon:"🔬",desc:fusionAvailable?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
    ...nodes.filter(n=>
     n.type==="rest"||
     n.type==="event"&&!eventUsedStages.includes(stage)||
@@ -1210,7 +1222,7 @@ function openMap(){
   }
  }else{
   choices=[
-   {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
+   {type:"fusion",name:"カード融合",icon:"🔬",desc:fusionAvailable?"同じカード2枚を融合する":"融合可能な同じカードが2枚ありません"},
    ...shuffle(nodes.filter(n=>
     n.type!=="event"||!eventUsedStages.includes(stage)
    )).slice(0,3)
@@ -1223,8 +1235,8 @@ function openMap(){
  document.getElementById("mapNodes").innerHTML=choices.map(n=>
  `<button class="map-node"
  onclick="chooseMapNode('${n.type}')"
- ${n.type==="rest"&&hp>=maxHp?"disabled":""}
- style="${n.type==="rest"&&hp>=maxHp?"opacity:.4;cursor:not-allowed;":""}">
+ ${(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!fusionAvailable)?"disabled":""}
+ style="${(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!fusionAvailable)?"opacity:.4;cursor:not-allowed;":""}">
  <span class="map-icon">${n.icon}</span>
  <strong>${n.name}</strong>
  <span class="map-desc">${n.desc}</span>
@@ -1266,6 +1278,11 @@ function chooseMapNode(type){
  return;
 }
  if(type==="fusion"){
+  if(!canFuseCards()){
+   alert("融合できるカードがありません。");
+   openMap();
+   return;
+  }
   openFusion();
   return;
  }
@@ -1274,11 +1291,7 @@ function chooseMapNode(type){
   hp=Math.min(maxHp,hp+15);
   updateStatus();
   log("休憩地点で体力を15回復！");
-  if(stage>=5){
-   openMap();
-  }else{
-   startBattle();
-  }
+  openMap();
   return;
  }
 
@@ -1321,11 +1334,7 @@ function shopHeal(){
  updateStatus();
  log("ショップで修理キットを購入。");
 
- if(stage>=5){
-  openMap();
- }else{
-  startBattle();
- }
+ openMap();
 }
 
 function shopCard(){
@@ -1337,21 +1346,13 @@ function shopCard(){
  updateStatus();
  log("ショップで"+c.name+"を購入。");
 
- if(stage>=5){
-  openMap();
- }else{
-  startBattle();
- }
+ openMap();
 }
 
 function shopLeave(){
  log("ショップを後にした。");
 
- if(stage>=5){
-  openMap();
- }else{
-  startBattle();
- }
+ openMap();
 }
 
 
@@ -1416,11 +1417,7 @@ function continueAfterEvent(){
  if(!eventCompleted)return;
  eventUsedStages.push(stage);
 
- if(stage>=5){
-  openMap();
- }else{
-  startBattle();
- }
+ openMap();
 }
 
 
@@ -1489,7 +1486,12 @@ function openFusion(message){
  }).join("");
 
  document.getElementById("fusionCards").innerHTML=
-  cardHTML||"<p class='notice'>融合できるカードがありません。</p>";
+  cardHTML||"<p class='notice'>融合できるカードがありません。デッキに同じカードが2枚以上あり、進化段階が最大でないカードが必要です。</p>";
+
+ if(!cards.length){
+  document.getElementById("fusionMessage").textContent=
+   "現在、融合できるカードがありません。施設を出て作戦マップに戻ってください。";
+ }
 
  showScreen("fusionScreen");
 }
