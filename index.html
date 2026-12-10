@@ -712,50 +712,58 @@ function continueMission(){
 }
 
 
-
-
 function openMap(){
  const nodes=[
   {type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
   {type:"elite",name:"エリート",icon:"☠️",desc:"強敵に挑戦する"},
-  {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
+  {
+   type:"rest",
+   name:"休憩地点",
+   icon:"🔧",
+   desc:hp>=maxHp?"体力満タン！休憩できません。":"体力を15回復"
+  },
   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"}
  ];
 
  let choices;
 
-
-if(stage>=3){
+ if(stage>=3){
   choices=[
    {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
-   {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
-   ...(eventUsedStages.includes(stage)?[]:[
-    {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"}
-   ]),
-   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
+   ...nodes.filter(n=>
+    n.type==="rest"||
+    n.type==="event"&&!eventUsedStages.includes(stage)||
+    n.type==="shop"
+   ),
    {type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"}
   ];
-}else{
+ }else{
   choices=[
    {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
    ...shuffle(nodes.filter(n=>
     n.type!=="event"||!eventUsedStages.includes(stage)
    )).slice(0,3)
   ];
-}
+ }
 
  document.getElementById("mapProgress").textContent=
- "作戦エリア "+stage+" // 次の進路を選択";
+  "作戦エリア "+stage+" // 次の進路を選択";
 
  document.getElementById("mapNodes").innerHTML=choices.map(n=>
- `<button class="map-node" onclick="chooseMapNode('${n.type}')">
- <span class="map-icon">${n.icon}</span><strong>${n.name}</strong>
- <span class="map-desc">${n.desc}</span></button>`
+ `<button class="map-node"
+ onclick="chooseMapNode('${n.type}')"
+ ${n.type==="rest"&&hp>=maxHp?"disabled":""}
+ style="${n.type==="rest"&&hp>=maxHp?"opacity:.4;cursor:not-allowed;":""}">
+ <span class="map-icon">${n.icon}</span>
+ <strong>${n.name}</strong>
+ <span class="map-desc">${n.desc}</span>
+ </button>`
  ).join("");
 
  showScreen("mapScreen");
 }
+
  
 function openShop(){
  showScreen("shopScreen");
@@ -783,6 +791,10 @@ function openShop(){
 }
  
 function chooseMapNode(type){
+ if(type==="rest"&&hp>=maxHp){
+ alert("体力は満タンです。休憩する必要はありません！");
+ return;
+}
  if(type==="fusion"){
   openFusion();
   return;
