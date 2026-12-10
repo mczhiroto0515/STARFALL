@@ -30,12 +30,65 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .fill{height:100%;background:#fa5268}
 .intent{color:#ffbd66;margin-top:10px;font-size:13px}
 .status{font-size:12px;color:#a8c8e8;margin-top:7px}
-.cards,.reward-grid,.map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.card,.reward,.map-node{background:linear-gradient(145deg,#182a43,#0c1525);border:1px solid #496783;border-radius:9px;padding:12px;color:white;text-align:left;cursor:pointer;min-height:100px}
-.card:disabled,button:disabled{opacity:.35;cursor:not-allowed}
-.card-name{font-weight:bold;color:#71ddff;font-size:14px}
-.card-cost{float:right;color:#ffd36b;font-weight:bold}
-.card-desc{font-size:12px;color:#c0d0e2;margin-top:12px;line-height:1.5}
+
+.cards,.reward-grid,.map-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;
+}
+
+.card,.reward,.map-node{
+ background:linear-gradient(145deg,#182a43,#0c1525);
+ border:1px solid #496783;
+ border-radius:9px;
+ padding:12px;
+ color:white;
+ text-align:left;
+ cursor:pointer;
+ min-height:100px;
+}
+
+.card{
+ position:relative;
+ border:3px solid transparent;
+ background:
+  linear-gradient(145deg,#182a43,#0c1525) padding-box,
+  var(--card-border,#496783) border-box;
+ padding-bottom:27px;
+}
+
+.card:disabled,button:disabled{
+ opacity:.35;
+ cursor:not-allowed;
+}
+
+.card-name{
+ font-weight:bold;
+ color:#71ddff;
+ font-size:14px;
+}
+
+.card-cost{
+ float:right;
+ color:#ffd36b;
+ font-weight:bold;
+}
+
+.card-desc{
+ font-size:12px;
+ color:#c0d0e2;
+ margin-top:12px;
+ line-height:1.5;
+}
+
+.card-rarity{
+ position:absolute;
+ right:8px;
+ bottom:6px;
+ font-size:9px;
+ color:#aebed0;
+}
+
 .rarity{font-size:10px;margin-top:8px;color:#9db2ca}
 .common{border-color:#496783}.uncommon{border-color:#42c99a}.rare{border-color:#d6a2ff}
 button{border:0;border-radius:8px;padding:12px 15px;background:#167da0;color:white;font-weight:bold;font-size:14px;cursor:pointer}
@@ -615,6 +668,7 @@ function continueMission(){
 
 
 
+
 function openMap(){
  const nodes=[
   {type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
@@ -628,6 +682,10 @@ function openMap(){
 
  if(stage>=3){
   choices=[
+   {type:"fusion",name:"カード融合",icon:"🔬",desc:"同じカード2枚を融合する"},
+   {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
+   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
+   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
    {type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"}
   ];
  }else{
@@ -649,9 +707,6 @@ function openMap(){
  showScreen("mapScreen");
 }
 
-
-
-
 function chooseMapNode(type){
  if(type==="fusion"){
   openFusion();
@@ -672,7 +727,6 @@ function chooseMapNode(type){
   startBattle();
  }
 }
-
 
 function openShop(){
  showScreen("shopScreen");
@@ -906,6 +960,38 @@ function updateStatus(){
  document.getElementById("credits").textContent="資源："+credits;
 }
 
+function cardBorder(type){
+ switch(type){
+  case "attack":
+  case "multi":
+  case "pierce":
+   return "#ff4d5e";
+
+  case "defend":
+   return "#45a5ff";
+
+  case "heal":
+   return "#45df8b";
+
+  case "hack":
+  case "weak":
+   return "#b47aff";
+
+  case "poison":
+   return "#b4e34b";
+
+  case "draw":
+  case "energy":
+   return "#ffd34e";
+
+  case "drain":
+  case "counter":
+   return "conic-gradient(#ff4d5e 0deg 180deg,#45a5ff 180deg 360deg)";
+
+  default:
+   return "#aebed0";
+ }
+}
 
 function render(){
  updateStatus();
@@ -931,11 +1017,11 @@ function render(){
   const level=c.evolutionLevel||0;
   const levelLabel=level===1?"進化I":level===2?"進化II":"通常カード";
 
-  return `<button class="card ${c.rarity}" onclick="playCard(${i})" ${disabled?"disabled":""}>
+  return `<button class="card ${c.rarity}" style="--card-border:${cardBorder(c.type)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
   <span class="card-name">${c.name}</span>
   <span class="card-cost">${c.cost} EN</span>
   <div class="card-desc">${c.desc}</div>
-  <div class="rarity">${rarityName(c.rarity)}</div>
+  <span class="card-rarity">${rarityName(c.rarity)}</span>
   ${level>0?`<div class="rarity">${levelLabel} / 効果値：${c.value}</div>`:""}
   </button>`;
  }).join("")||"<p class='notice'>手札がありません。ターンを終了してください。</p>";
@@ -944,7 +1030,6 @@ function render(){
 
  document.getElementById("endButton").disabled=gameOver||rewardReady;
 }
-
 
 /* 起動時はタイトル画面を表示する */
 showScreen("titleScreen");
