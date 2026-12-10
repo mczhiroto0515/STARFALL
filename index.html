@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.13</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.14</span></footer>
 
 <script>
 const cardPool=[
@@ -2061,12 +2061,35 @@ function confirmCardFusion(){
  if(fusionSelection.length!==2||fusionSelection[0]===fusionSelection[1])return;
  const ids=[...fusionSelection],ix=ids.map(id=>deck.indexOf(id));if(ix.some(i=>i<0))return;
  const a=getCard(ids[0]),b=getCard(ids[1]);if(!a||!b||a.special||b.special)return;
- const pool=[...fusionEffectCandidates(a),...fusionEffectCandidates(b)];
- if(!pool.length){document.getElementById("fusionMessage").textContent="この組み合わせから融合効果を作れません。";return;}
- const count=Math.min(pool.length,1+Math.floor(Math.random()*3)),effects=[];
- while(effects.length<count){const e=weightedFusionPick(pool);effects.push({type:e.type,value:e.value});pool.splice(pool.indexOf(e),1);}
+ const poolA=fusionEffectCandidates(a),poolB=fusionEffectCandidates(b);
+ const pool=[...poolA,...poolB];
+ if(!poolA.length||!poolB.length){document.getElementById("fusionMessage").textContent="この組み合わせから融合効果を作れません。";return;}
+ // 最初の2能力は融合元それぞれから必ず1つずつ引き継ぐ。
+ const first=weightedFusionPick(poolA);
+ const differentB=poolB.filter(e=>e.type!==first.type);
+ const second=weightedFusionPick(differentB.length?differentB:poolB);
+ const effects=[{type:first.type,value:first.value},{type:second.type,value:second.value}];
+ // 3つ目以降は追加確率を段階的に半減。重複能力の抽選率も別に低く設定する。
+ let addChance=0.30,duplicateChance=0.08;
+ while(effects.length<8&&Math.random()<addChance){
+  const usedTypes=new Set(effects.map(e=>e.type));
+  const uniquePool=pool.filter(e=>!usedTypes.has(e.type));
+  const duplicatePool=pool.filter(e=>usedTypes.has(e.type));
+  let candidates;
+  if(duplicatePool.length&&Math.random()<duplicateChance){
+   candidates=duplicatePool;
+  }else{
+   candidates=uniquePool.length?uniquePool:duplicatePool;
+  }
+  if(!candidates.length)break;
+  const e=weightedFusionPick(candidates);
+  effects.push({type:e.type,value:e.value});
+  addChance*=0.5;
+  duplicateChance*=0.5;
+ }
+ const count=effects.length;
  const ranks=["common","uncommon","rare","legendary"],avg=(Math.max(0,ranks.indexOf(a.rarity))+Math.max(0,ranks.indexOf(b.rarity)))/2;
- const rarity=ranks[Math.min(3,Math.floor(avg+(count===3?1:0)))],cost=Math.min(4,Math.max(1,Math.ceil((a.cost+b.cost)/2)+(count===3?1:0)));
+ const rarity=ranks[Math.min(3,Math.floor(avg+(count>=3?1:0)))],cost=Math.min(4,Math.max(1,Math.ceil((a.cost+b.cost)/2)+(count===3?1:0)));
  const starts=["ネオ","オメガ","ヴォイド","プラズマ","NEXUS","フォトン","アストラル","ゼロ"],ends=["・リンク","・プロトコル","・ドミニオン","・リアクター","・バースト","・システム","・マトリクス"];
  let name;do{name=starts[Math.floor(Math.random()*starts.length)]+ends[Math.floor(Math.random()*ends.length)];}while(cardPool.some(c=>c.name===name));
  const card={id:"fusion_"+Date.now()+"_"+Math.floor(Math.random()*1000000),name,cost,type:"fusion",value:0,rarity,effects,sourceCards:ids.slice(),desc:"融合効果："+effects.map(fusionEffectDescription).join("／")+"。選ばれた効果をすべて発動する。"};
