@@ -374,7 +374,7 @@ const cardPool=[
 {id:"overload",name:"オーバーロード",cost:3,type:"attack",value:27,rarity:"rare",desc:"敵に27ダメージ。"},
 {id:"repair",name:"フィールドパッチ",cost:1,type:"heal",value:8,rarity:"rare",desc:"体力を8回復。"},
 {id:"counter",name:"カウンターマトリクス",cost:1,type:"counter",value:6,rarity:"uncommon",desc:"6ダメージ、シールド6獲得。"},
-{id:"half_breaker",name:"ハーフブレイカー",cost:2,type:"percent",value:0.5,rarity:"legendary",desc:"敵の現在HPを50%削る。"}
+{id:"half_breaker",name:"ハーフブレイカー",cost:2,type:"percent",value:0.5,rarity:"legendary",exhaust:true,desc:"敵の現在HPを50%削る。使用後、戦闘から除外。"}
 ];
 
 const enemies=[
@@ -788,7 +788,11 @@ function playCard(index){
  if(!c||energy<c.cost)return;
  energy-=c.cost;
  hand.splice(index,1);
- discard.push(id);
+ if(c.exhaust){
+  log(c.name+"は使い切り！戦闘から除外された。");
+ }else{
+  discard.push(id);
+ }
 
  switch(c.type){
  case "attack":damageEnemy(c.value);log(c.name+"を使用。");break;
