@@ -1232,6 +1232,12 @@ function restart(){
  logLines=[];
  gameOver=false;rewardReady=false;energyPenalty=0;
  selectedCard=false;selectedGear=false;
+
+ const missionActions=document.getElementById("missionActions");
+ if(missionActions){
+  missionActions.style.display="";
+ }
+
  log("新しいミッションを開始！");
  startBattle();
 }
