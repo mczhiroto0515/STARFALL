@@ -522,10 +522,31 @@ function enemyAttack(base){
  log("敵の攻撃："+dmg+"ダメージ。防御："+blocked);
 }
 
+
 function endTurn(){
  if(gameOver||rewardReady)return;
- discard.push(...hand);
+
+ let convertedEnergy=0;
+ const remainingCards=[];
+
+ hand.forEach(id=>{
+  const c=getCard(id);
+
+  if(c&&(c.type==="draw"||c.type==="energy")){
+   convertedEnergy++;
+   discard.push(id);
+  }else{
+   remainingCards.push(id);
+  }
+ });
+
+ discard.push(...remainingCards);
  hand=[];
+
+ if(convertedEnergy>0){
+  energy+=convertedEnergy;
+  log("黄色枠カードを変換！エネルギー+"+convertedEnergy+"獲得！");
+ }
 
  if(virus>0){
   enemy.hp=Math.max(0,enemy.hp-virusDamage);
@@ -590,12 +611,13 @@ function endTurn(){
 
  if(hp<=0){finish(false);return}
  turn++;
- energy=Math.max(1,3+(hasGear("energy")?1:0)+stolenEnergyBonus-energyPenalty);
+energy=Math.max(1,3+convertedEnergy+(hasGear("energy")?1:0)+stolenEnergyBonus-energyPenalty);
  energyPenalty=0;
  drawCards(5);
  log("ターン"+turn+"開始。");
  render();
 }
+
 
 
 function winBattle(){
@@ -937,6 +959,7 @@ function selectFusion(id){
  }
 }
 
+
 function confirmFusion(){
  if(fusionSelection.length!==2)return;
 
@@ -986,8 +1009,6 @@ function confirmFusion(){
    evolvedValue+=currentLevel===0?2:3;
    break;
   case "draw":
-   evolvedValue+=1;
-   break;
   case "energy":
    evolvedValue+=1;
    break;
@@ -999,15 +1020,32 @@ function confirmFusion(){
    evolvedValue+=currentLevel===0?5:8;
  }
 
+ const evolutionNames={
+  attack:["プラズマショット","スターライト・バスター"],
+  pierce:["アーマーイレイサー","ディメンションブレイカー"],
+  multi:["ラピッドストーム","フォトンテンペスト"],
+  defend:["フォートレス・シールド","イージス・ウォール"],
+  heal:["ナノリペア","セルフ・リジェネレーター"],
+  hack:["システムクラッカー","NEXUSハッキング"],
+  weak:["ジャミングフィールド","ゼロ・シグナル"],
+  poison:["ウイルスバースト","パンデミック・コア"],
+  draw:["戦術予測AI","オラクル・システム"],
+  energy:["エネルギーリアクター","無限動力炉"],
+  drain:["エネルギー吸収炉","ヴォイド・ドレイン"],
+  counter:["リフレクトマトリクス","カウンター・ドミニオン"]
+ };
+
+ const names=evolutionNames[c.type]||["強化型："+c.name,"究極型："+c.name];
+
  const evolved={
   ...c,
   id:"evolved_"+nextLevel+"_"+id,
-  name:(nextLevel===1?"進化I：":"進化II：")+c.name,
+  name:names[nextLevel-1],
   cost:c.cost+nextLevel,
   value:evolvedValue,
   rarity:nextLevel===2?"legendary":"rare",
   evolutionLevel:nextLevel,
-  desc:"進化段階"+nextLevel+"：カード効果が強化された。"
+  desc:"進化段階"+nextLevel+"："+names[nextLevel-1]+"へ進化した。"
  };
 
  cardPool.push(evolved);
@@ -1015,17 +1053,18 @@ function confirmFusion(){
 
  document.getElementById("fusionCards").innerHTML="";
  document.getElementById("fusionMessage").textContent=
- "進化成功！ "+evolved.name+"を獲得！";
+  "進化成功！ "+evolved.name+"を獲得！";
 
  fusionSelection=[];
  document.getElementById("fusionButton").disabled=true;
 
  updateStatus();
 
-if(stage>=3){
- openMap();
+ if(stage>=3){
+  openMap();
+ }
 }
-}
+
 
 function fusionLeave(){
  openMap();
