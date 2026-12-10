@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.18</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.05.18</span></footer>
 
 <script>
 const cardPool=[
@@ -1954,7 +1954,7 @@ function openEnhancement(message){
 function openCardFusion(message){
  fusionMode="mix";fusionSelection=[];
  document.getElementById("fusionTitle").textContent="カード融合";
- document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方のカードから効果候補を集め、1〜3個をランダムに組み合わせる。";
+ document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方から効果を1つずつ引き継ぎ、低確率で追加効果を獲得。効果数に応じて必要コストも上がる。";
  document.getElementById("fusionButton").textContent="カードを融合する";
  document.getElementById("fusionMessage").textContent=message||"融合する異なるカードを2枚選択してください。";
  document.getElementById("fusionButton").disabled=true;
@@ -2145,7 +2145,10 @@ function confirmCardFusion(){
  }
  const count=effects.length;
  const ranks=["common","uncommon","rare","legendary"],avg=(Math.max(0,ranks.indexOf(a.rarity))+Math.max(0,ranks.indexOf(b.rarity)))/2;
- const rarity=ranks[Math.min(3,Math.floor(avg+(count>=3?1:0)))],cost=Math.min(4,Math.max(1,Math.ceil((a.cost+b.cost)/2)+(count===3?1:0)));
+ const rarityBonus=(count>=3?1:0)+(count>=5?1:0);
+ const rarity=ranks[Math.min(3,Math.min(3,Math.ceil(avg)+rarityBonus))];
+ const extraCost=count>=5?2:count>=3?1:0;
+ const cost=Math.min(5,Math.max(2,Math.ceil((a.cost+b.cost)/2)+1+extraCost));
  const starts=["ネオ","オメガ","ヴォイド","プラズマ","NEXUS","フォトン","アストラル","ゼロ"],ends=["・リンク","・プロトコル","・ドミニオン","・リアクター","・バースト","・システム","・マトリクス"];
  let name;do{name=starts[Math.floor(Math.random()*starts.length)]+ends[Math.floor(Math.random()*ends.length)];}while(cardPool.some(c=>c.name===name));
  const card={id:"fusion_"+Date.now()+"_"+Math.floor(Math.random()*1000000),name,cost,type:"fusion",value:0,rarity,effects,sourceCards:ids.slice(),desc:"融合効果："+effects.map(fusionEffectDescription).join("／")+"。選ばれた効果をすべて発動する。"};
