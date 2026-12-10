@@ -767,6 +767,11 @@ enemyActionBlocked=false;
 
 
 function damageEnemy(amount,ignoreShield=false){
+ if(enemy&&enemy.evading){
+  enemy.evading=false;
+  log(enemy.name+"が攻撃を回避！");
+  return 0;
+ }
  if(hasGear("damage"))amount+=2;
  if(!ignoreShield){
   const blocked=Math.min(enemyShield,amount);
@@ -889,6 +894,13 @@ function enemyAttack(base){
    {type:"shield",value:15,label:"NEXUSシールド展開"},
    {type:"double",value:8,label:"連続攻撃 8×2"},
    {type:"disrupt",value:1,label:"エネルギー妨害"}
+  ],
+  rare:[
+   {type:"rareEvade",value:0,label:"位相シフト：次の攻撃を回避"},
+   {type:"rareDouble",value:5,label:"幻影連撃 5×2"},
+   {type:"rareShield",value:18,label:"重装甲シールド 18"},
+   {type:"rareDisrupt",value:2,label:"侵食ハック：エネルギー-2"},
+   {type:"rareHeavy",value:enemy.attack+10,label:"殲滅プロトコル "+(enemy.attack+10)}
   ]
  };
 
@@ -921,6 +933,30 @@ function executeEnemyAction(){
   case "disrupt":
    energyPenalty=action.value;
    log("システム妨害！次のターンのエネルギーが減少！");
+   break;
+
+  case "rareEvade":
+   enemy.evading=true;
+   log("ファントム・スカウトが位相シフト！次の攻撃を1回回避する！");
+   break;
+
+  case "rareDouble":
+   enemyAttack(action.value);
+   if(hp>0)enemyAttack(action.value);
+   break;
+
+  case "rareShield":
+   enemyShield+=action.value;
+   log("アイアン・レヴナントが重装甲シールド"+action.value+"を展開！");
+   break;
+
+  case "rareDisrupt":
+   energyPenalty=action.value;
+   log("ネクロ・ハッカーの侵食ハック！次のターンのエネルギーが2減少！");
+   break;
+
+  case "rareHeavy":
+   enemyAttack(action.value);
    break;
  }
 
