@@ -34,6 +34,8 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .hp-fill{background:linear-gradient(90deg,#c93650,#ff7272)}
 .energy-fill{background:linear-gradient(90deg,#c18b27,#ffd36b)}
 .shield-fill{background:linear-gradient(90deg,#238bb9,#65cfff)}
+.enemy.elite-enemy{border:2px solid #ff4058;background:linear-gradient(145deg,rgba(92,15,34,.55),rgba(20,10,20,.9));box-shadow:0 0 16px rgba(255,45,75,.35),inset 0 0 18px rgba(255,45,75,.12)}
+.enemy.elite-enemy .enemy-name{color:#ff7187;text-shadow:0 0 8px rgba(255,45,75,.7)}
 .enemy{background:#0b1424;border:1px solid #35506c;border-radius:8px;padding:14px;text-align:center}
 .enemy-name{font-size:19px;color:#ff9a9a;font-weight:bold}
 .enemy-hp{font-size:14px;margin:9px}
@@ -471,8 +473,8 @@ const ENEMY_BALANCE={
  sentinel:{hpPerStage:0.15,attackPerStage:1,hpMultiplier:1,attackMultiplier:1},
  boss:{hpPerStage:0,attackPerStage:0,hpMultiplier:1,attackMultiplier:1}
 };
-const eliteNormalEnemies=enemies.map(e=>({...e,name:e.name+"・改",rank:"elite"}));
-const eliteRareEnemies=rareEnemies.map(e=>({...e,name:e.name+"・改",rank:"eliteRare"}));
+const eliteNormalEnemies=enemies.map(e=>({...e,name:e.name+"・改",rank:"elite",eliteSkill:e.kind}));
+const eliteRareEnemies=rareEnemies.map(e=>({...e,name:e.name+"・改",rank:"eliteRare",eliteSkill:"overload"}));
 let stage5RareReturn=false;
 
 
@@ -1020,7 +1022,16 @@ function enemyAttack(base){
   ]
  };
 
- const list=patterns[enemy.kind]||patterns.attack;
+ let list=patterns[enemy.kind]||patterns.attack;
+ if(enemy.rank==="elite"||enemy.rank==="eliteRare"){
+  const eliteActions={
+   attack:{type:"eliteBarrage",value:5,label:"強化速射 5×3"},
+   guard:{type:"eliteFortify",value:20,label:"強化装甲シールド 20"},
+   hack:{type:"eliteDisrupt",value:2,label:"強化システム侵食：エネルギー-2"},
+   overload:{type:"eliteOverload",value:enemy.attack+8,label:"オーバーロード砲撃 "+(enemy.attack+8)}
+  };
+  list=[...list,eliteActions[enemy.eliteSkill]||eliteActions.overload];
+ }
  return list[enemyActionIndex%list.length];
 }
 
@@ -1073,6 +1084,25 @@ function executeEnemyAction(){
 
   case "rareHeavy":
    enemyAttack(action.value);
+   break;
+
+  case "eliteBarrage":
+   for(let i=0;i<3&&hp>0;i++)enemyAttack(action.value);
+   break;
+
+  case "eliteFortify":
+   enemyShield+=action.value;
+   log("強化装甲を展開！シールド"+action.value+"を獲得！");
+   break;
+
+  case "eliteDisrupt":
+   energyPenalty=action.value;
+   log("強化システム侵食！次のターンのエネルギーが2減少！");
+   break;
+
+  case "eliteOverload":
+   enemyAttack(action.value);
+   if(hp>0){enemyShield+=8;log("オーバーロードの反動を防御シールド8に変換！");}
    break;
  }
 
@@ -1837,7 +1867,8 @@ function render(){
  updateStatus();
 
  if(enemy){
-  document.getElementById("enemyName").textContent=enemy.name;
+  document.getElementById("enemyName").textContent=((enemy.rank==="elite"||enemy.rank==="eliteRare")?"⚠️ ":"")+enemy.name;
+   document.querySelector(".enemy").classList.toggle("elite-enemy",enemy.rank==="elite"||enemy.rank==="eliteRare");
   document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // シールド "+enemyShield:"");
   document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
 
