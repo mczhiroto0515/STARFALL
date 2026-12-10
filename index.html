@@ -18,13 +18,17 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .screen.active{display:block}
 .mission-status{display:none}
 .mission-status.visible{display:block}
+.mission-status{padding:8px 11px;margin-bottom:8px}
+.mission-status h2{font-size:13px;margin:3px 0 7px}
+.status-stage{font-size:11px;color:#9cb4d0;margin-bottom:3px}
+.status-extra{display:flex;justify-content:flex-end;margin-top:6px;font-size:11px;color:#9cb4d0}
 .mission-equipment{display:none}
 .mission-equipment.visible{display:block}
-.stats{display:flex;flex-direction:column;gap:9px}
-.stat{display:grid;grid-template-columns:58px minmax(0,1fr) 42px;align-items:center;gap:10px;background:#080f1d;padding:9px 11px;border-radius:7px}
+.stats{display:flex;flex-direction:column;gap:5px}
+.stat{display:grid;grid-template-columns:58px minmax(0,1fr) 42px;align-items:center;gap:8px;background:#080f1d;padding:6px 9px;border-radius:7px}
 .stat small{display:block;color:#8ca6c4;font-size:12px;text-align:left}
 .stat strong{font-size:12px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.stat-bar{height:10px;background:#26364b;border-radius:8px;overflow:hidden}
+.stat-bar{height:8px;background:#26364b;border-radius:8px;overflow:hidden}
 .stat-fill{height:100%;width:0;border-radius:8px;transition:width .2s ease}
 .hp{color:#ff7272}.energy{color:#ffd36b}.shield{color:#65cfff}
 .hp-fill{background:linear-gradient(90deg,#c93650,#ff7272)}
@@ -212,7 +216,8 @@ DEBUG：NEXUS BREAKER
 
 <!-- ミッション状況 -->
 <section class="panel mission-status" id="missionStatus">
-<h2>ミッション状況</h2>
+<div class="status-stage" id="stage">ステージ 1 / 5</div>
+<h2>ステータス</h2>
 <div class="stats">
 <div class="stat">
  <small>体力</small>
@@ -230,8 +235,7 @@ DEBUG：NEXUS BREAKER
  <strong class="shield" id="shield">0</strong>
 </div>
 </div>
-<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:#9cb4d0">
-<span id="stage">ステージ 1 / 5</span>
+<div class="status-extra">
 <span id="deckCount">山札 0</span>
 </div>
 <div style="margin-top:8px;font-size:12px;color:#ffd36b" id="credits">資源：30</div>
