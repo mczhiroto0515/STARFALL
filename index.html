@@ -398,8 +398,8 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 <!-- 強化・融合施設メニュー -->
 <div class="screen" id="fusionHubScreen">
  <section class="panel">
-  <h2>強化・融合施設</h2>
-  <p class="notice">同じカード2枚なら強化、異なるカード2枚なら融合できます。</p>
+  <h2>施設メニュー</h2>
+  <p class="notice">作戦マップからカード強化施設・カード融合施設を個別に選択できます。</p>
   <div class="actions">
    <button id="fusionHubEnhance" onclick="openEnhancement()">カード強化</button>
    <button id="fusionHubMix" onclick="openCardFusion()">カード融合</button>
@@ -416,7 +416,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
   <p id="fusionMessage" class="notice">融合するカードを選択してください。</p>
   <div class="actions">
    <button onclick="confirmFusion()" id="fusionButton" disabled>カードを融合する</button>
-   <button class="secondary" onclick="openFusion()">施設メニューへ戻る</button>
+   <button class="secondary" onclick="fusionLeave()">作戦マップへ戻る</button>
   </div>
  </section>
 </div>
@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.12</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.04.13</span></footer>
 
 <script>
 const cardPool=[
@@ -1405,7 +1405,8 @@ function createStageMap(){
   {type:"rest",name:"休憩地点",icon:"🔧",desc:"体力を15回復"},
   {type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   {type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
-  {type:"fusion",name:"強化・融合施設",icon:"🔬",desc:"カード強化または異なるカードの融合"}
+  {type:"enhance",name:"カード強化施設",icon:"⚙️",desc:"同じカード2枚を強化"},
+  {type:"fusion",name:"カード融合施設",icon:"🔬",desc:"異なるカード2枚を融合"}
  ];
  // 作戦マップの戦闘ノード出現率。ここを変更するだけで全ステージを調整可能。
  const MAP_ENCOUNTER_RATES={
@@ -1446,7 +1447,8 @@ function openMap(){
   rest:{type:"rest",name:"休憩地点",icon:"🔧",desc:hp>=maxHp?"体力満タン！休憩できません。":"体力を15回復"},
   event:{type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   shop:{type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
-  fusion:{type:"fusion",name:"強化・融合施設",icon:"🔬",desc:canFuseCards()?"カード強化・カード融合が可能":"素材カードが足りません"},
+  enhance:{type:"enhance",name:"カード強化施設",icon:"⚙️",desc:canEnhanceCards()?"同じカード2枚を強化":"強化できるカードがありません"},
+  fusion:{type:"fusion",name:"カード融合施設",icon:"🔬",desc:canMixCards()?"異なるカード2枚を融合":"融合できるカードがありません"},
   boss:{type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"},
   rare:{type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"}
  };
@@ -1454,7 +1456,7 @@ function openMap(){
  document.getElementById("mapProgress").textContent="作戦エリア "+stage+" // 使用可能な進路を選択";
  document.getElementById("mapNodes").innerHTML=choices.map(n=>{
   const used=stageMapUsed.includes(n.type);
-  const disabled=used||(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
+  const disabled=used||(n.type==="rest"&&hp>=maxHp)||(n.type==="enhance"&&!canEnhanceCards())||(n.type==="fusion"&&!canMixCards());
   const desc=used?"使用済み："+n.desc:n.desc;
   return `<button class="map-node ${n.type==="elite"?"elite-node":n.type==="sentinel"?"sentinel-node":""}" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
    <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${desc}</span>
@@ -1588,20 +1590,30 @@ function chooseMapNode(type){
   alert("この作戦項目は、このステージでは使用済みか出現していません。");
   openMap();return;
  }
- const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",sentinel:"中ボス戦",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
+ const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",sentinel:"中ボス戦",rest:"休憩地点",event:"イベント",shop:"ショップ",enhance:"カード強化施設",fusion:"カード融合施設",boss:"最終決戦",rare:"未知の反応"};
  log("作戦マップ："+(mapNodeNames[type]||type)+"を選択。");
  if(type==="rest"&&hp>=maxHp){
  alert("体力は満タンです。休憩する必要はありません！");
  return;
 }
+ if(type==="enhance"){
+  if(!canEnhanceCards()){
+   alert("強化できるカードがありません。");
+   openMap();
+   return;
+  }
+  stageMapUsed.push(type);
+  openEnhancement();
+  return;
+ }
  if(type==="fusion"){
-  if(!canFuseCards()){
+  if(!canMixCards()){
    alert("融合できるカードがありません。");
    openMap();
    return;
   }
   stageMapUsed.push(type);
-  openFusion();
+  openCardFusion();
   return;
  }
 
