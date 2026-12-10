@@ -959,7 +959,6 @@ function selectFusion(id){
  }
 }
 
-
 function confirmFusion(){
  if(fusionSelection.length!==2)return;
 
@@ -1035,7 +1034,25 @@ function confirmFusion(){
   counter:["リフレクトマトリクス","カウンター・ドミニオン"]
  };
 
- const names=evolutionNames[c.type]||["強化型："+c.name,"究極型："+c.name];
+ const names=evolutionNames[c.type]||[
+  "強化型："+c.name,
+  "究極型："+c.name
+ ];
+
+ const descriptions={
+  attack:"敵に"+evolvedValue+"ダメージを与える。",
+  multi:"敵に"+evolvedValue+"ダメージを3回与える。",
+  defend:"シールドを"+evolvedValue+"獲得する。",
+  heal:"体力を"+evolvedValue+"回復する。",
+  hack:"敵を"+evolvedValue+"弱体化し、次の行動を阻止する。敵の能力を奪い、2ターン発動する。",
+  weak:"敵の攻撃力を"+evolvedValue+"弱体化する。2回分持続する。",
+  poison:"敵をウイルス感染させ、3ターンの間、毎ターン"+evolvedValue+"ダメージを与える。",
+  draw:"カードを"+evolvedValue+"枚引く。",
+  energy:"エネルギーを"+evolvedValue+"獲得する。",
+  pierce:"敵の装甲を無視して"+evolvedValue+"ダメージを与える。",
+  drain:"敵に"+evolvedValue+"ダメージを与え、シールドを4獲得する。",
+  counter:"敵に"+evolvedValue+"ダメージを与え、シールドを"+evolvedValue+"獲得する。"
+ };
 
  const evolved={
   ...c,
@@ -1045,7 +1062,7 @@ function confirmFusion(){
   value:evolvedValue,
   rarity:nextLevel===2?"legendary":"rare",
   evolutionLevel:nextLevel,
-  desc:"進化段階"+nextLevel+"："+names[nextLevel-1]+"へ進化した。"
+  desc:descriptions[c.type]||"カードの効果が強化されている。"
  };
 
  cardPool.push(evolved);
@@ -1064,7 +1081,6 @@ function confirmFusion(){
   openMap();
  }
 }
-
 
 function fusionLeave(){
  openMap();
