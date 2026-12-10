@@ -2088,37 +2088,38 @@ function updateStatus(){
  document.getElementById("credits").textContent="資源："+credits;
 }
 
-function cardBorder(type){
+function cardTypeColor(type){
  switch(type){
-  case "attack":
-  case "multi":
-  case "pierce":
-   return "border-color:#ff4d5e;";
-
-  case "defend":
-   return "border-color:#45a5ff;";
-
-  case "heal":
-   return "border-color:#45df8b;";
-
-  case "hack":
-  case "weak":
-   return "border-color:#b47aff;";
-
-  case "poison":
-   return "border-color:#b4e34b;";
-
-  case "draw":
-  case "energy":
-   return "border-color:#ffd34e;";
-
-  case "drain":
-  case "counter":
-   return "border-image:conic-gradient(#ff4d5e 0deg 180deg,#45a5ff 180deg 360deg) 1;";
-
-  default:
-   return "border-color:#aebed0;";
+  case "attack":case "multi":case "pierce":return "#ff4d5e";
+  case "defend":return "#45a5ff";
+  case "heal":return "#45df8b";
+  case "hack":case "weak":return "#b47aff";
+  case "poison":return "#b4e34b";
+  case "draw":case "energy":return "#ffd34e";
+  default:return "#aebed0";
  }
+}
+function cardFrameColors(card){
+ if(!card)return ["#aebed0"];
+ if(card.type==="fusion"&&Array.isArray(card.effects)){
+  return [...new Set(card.effects.flatMap(e=>cardFrameColors({type:e.type})))];
+ }
+ if(card.type==="drain"||card.type==="counter")return ["#ff4d5e","#45a5ff"];
+ return [cardTypeColor(card.type)];
+}
+function darkenFrameColor(hex){
+ const n=parseInt(hex.slice(1),16),r=Math.round(((n>>16)&255)*0.68),g=Math.round(((n>>8)&255)*0.68),b=Math.round((n&255)*0.68);
+ return "#"+[r,g,b].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function cardBorder(card){
+ if(card&&card.type==="fusion"&&Array.isArray(card.sourceCards)){
+  const colors=[...new Set(card.sourceCards.flatMap(id=>cardFrameColors(getCard(id))))];
+  if(colors.length===1)return "border-color:"+darkenFrameColor(colors[0])+";";
+  if(colors.length>1)return "border-image:linear-gradient(135deg,"+colors.join(",")+") 1;";
+ }
+ const colors=cardFrameColors(card);
+ if(colors.length>1)return "border-image:conic-gradient("+colors[0]+" 0deg 180deg,"+colors[1]+" 180deg 360deg) 1;";
+ return "border-color:"+colors[0]+";";
 }
 
 function updateEquipmentDisplay(){
@@ -2155,7 +2156,7 @@ document.getElementById("intent").textContent=
   const level=c.evolutionLevel||0;
   const levelLabel=level===1?"進化段階Ⅰ":level===2?"進化段階Ⅱ":"";
 
-  return `<button class="card ${c.rarity}" style="${cardBorder(c.type)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
+  return `<button class="card ${c.rarity}" style="${cardBorder(c)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
   <span class="card-name">${c.name}</span>
   <span class="card-cost">${c.cost} EN</span>
   <div class="card-desc">${cardDisplayEffect(c)}</div>
