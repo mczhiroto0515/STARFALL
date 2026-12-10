@@ -1037,10 +1037,11 @@ function winBattle(){
 
 function showRewards(){
  const availableCards=cardPool.filter(c=>(c.evolutionLevel||0)===0);
- let choices=shuffle(availableCards.filter(c=>c.id!=="half_breaker").slice()).slice(0,3);
+ let choices;
  if(enemy&&enemy.kind==="rare"){
-  const rareDrop=cardPool.find(c=>c.id==="half_breaker");
-  choices=[...choices.slice(0,2),rareDrop];
+  choices=[cardPool.find(c=>c.id==="half_breaker")];
+ }else{
+  choices=shuffle(availableCards.filter(c=>c.id!=="half_breaker").slice()).slice(0,3);
  }
 
  document.getElementById("cardRewards").innerHTML=choices.map(c=>
