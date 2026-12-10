@@ -89,7 +89,7 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 }
 
 .rarity{font-size:10px;margin-top:8px;color:#9db2ca}
-.common{border-color:#496783}.uncommon{border-color:#42c99a}.rare{border-color:#d6a2ff}
+.common{border-color:#496783}.uncommon{border-color:#42c99a}.rare{border-color:#d6a2ff}.legendary{border-color:#ffd34e;box-shadow:0 0 8px rgba(255,211,78,.22)}
 button{border:0;border-radius:8px;padding:12px 15px;background:#167da0;color:white;font-weight:bold;font-size:14px;cursor:pointer}
 .secondary{background:#34465e}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -1447,6 +1447,7 @@ function openFusion(message){
   <strong>${c.name}</strong>
   進化段階：${levelName}
   所持数：${n}枚
+  <div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div>
   <div class="rarity">${c.desc}</div>
   </button>`;
  }).join("");
@@ -1578,7 +1579,7 @@ function confirmFusion(){
   ...c,
   id:"evolved_"+nextLevel+"_"+id,
   name:names[nextLevel-1],
-  cost:c.cost+nextLevel,
+  cost:Math.min(5,c.cost+(nextLevel===2?3:2)),
   value:evolvedValue,
   rarity:nextLevel===2?"legendary":"rare",
   evolutionLevel:nextLevel,
