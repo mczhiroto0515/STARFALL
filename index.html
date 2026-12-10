@@ -1326,14 +1326,18 @@ function createStageMap(){
  };
  const rates=MAP_ENCOUNTER_RATES[Math.min(5,Math.max(1,stage))];
  const eliteRate=rates.elite;
- // ステージ3以降、戦闘ノードが8%の確率で中ボス戦に置き換わる。
- const sentinelRate=stage>=3?0.08:0;
- const battleNode=Math.random()<sentinelRate
-  ?{type:"sentinel",name:"中ボス戦",icon:"🛡️",desc:"エリートセンチネルが待ち受ける"}
-  :(Math.random()<eliteRate?nodes[1]:nodes[0]);
- const available=[battleNode];
+ const available=[];
+ // ステージ1～4のみ通常・エリート戦闘を配置。中ボスもステージ3～4限定。
+ if(stage<5){
+  const sentinelRate=stage>=3?0.08:0;
+  const battleNode=Math.random()<sentinelRate
+   ?{type:"sentinel",name:"中ボス戦",icon:"🛡️",desc:"エリートセンチネルが待ち受ける"}
+   :(Math.random()<eliteRate?nodes[1]:nodes[0]);
+  available.push(battleNode);
+ }
  nodes.slice(2).forEach(node=>{if(Math.random()<0.5)available.push(node);});
  if(stage>=5){
+  // 最終ステージは通常戦闘・エリート戦闘を出さず、最終決戦を配置。
   available.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
   if(Math.random()<0.05)available.push({type:"rare",name:"未知の反応",icon:"✨",desc:"低確率で現れるレア敵"});
  }
