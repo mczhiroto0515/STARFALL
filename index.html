@@ -436,7 +436,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.02.07</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.03.07</span></footer>
 
 <script>
 const cardPool=[
@@ -522,7 +522,7 @@ let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
 let energyPenalty=0;
 // 商品ごとの購入回数（ショップを開くたびにリセット）。将来の購入上限アップアイテムに対応。
-let shopPurchaseCounts={heal:0,card:0};
+let shopPurchaseCounts={heal:0,card:0,gear:0,remove:0,rareCard:0};
 let shopLimitBonus=0;
 
 async function saveGame(){
@@ -578,7 +578,7 @@ function loadGame(){
   shield=data.shield;
   stage=data.stage;
   credits=data.credits;
-  shopPurchaseCounts=data.shopPurchaseCounts||{heal:0,card:0};
+  shopPurchaseCounts=Object.assign({heal:0,card:0,gear:0,remove:0,rareCard:0},data.shopPurchaseCounts||{});
   shopLimitBonus=data.shopLimitBonus||0;
 
   eventUsedStages=data.eventUsedStages||[];
@@ -1438,30 +1438,97 @@ function shopPurchaseLimit(){
 
 function openShop(){
  // 新しいショップ訪問ごとに商品別の購入回数をリセット。
- shopPurchaseCounts={heal:0,card:0};
+ shopPurchaseCounts={heal:0,card:0,gear:0,remove:0,rareCard:0};
  renderShop();
  showScreen("shopScreen");
 }
 
-function renderShop(){
+function renderShop(removeMode=false){
  const shopItems=document.getElementById("shopItems");
  const limit=shopPurchaseLimit();
  document.getElementById("shopCredits").textContent=credits;
- const healDisabled=credits<10||hp>=maxHp||shopPurchaseCounts.heal>=limit;
- const cardDisabled=credits<20||shopPurchaseCounts.card>=limit;
- shopItems.innerHTML=
-  `<button class="shop-option" onclick="shopHeal()" ${healDisabled?"disabled":""}>
-   <strong>修理キット</strong>
-   <span class="shop-description">体力を15回復する。</span>
-   <span class="shop-cost">必要資源：10</span>
-   <span class="shop-description">購入回数：${shopPurchaseCounts.heal} / ${limit}</span>
-  </button>
-  <button class="shop-option" onclick="shopCard()" ${cardDisabled?"disabled":""}>
-   <strong>カード購入</strong>
-   <span class="shop-description">ランダムなカードを1枚獲得する。</span>
-   <span class="shop-cost">必要資源：20</span>
-   <span class="shop-description">購入回数：${shopPurchaseCounts.card} / ${limit}</span>
+ const allCards=deck.concat(hand,discard);
+ const removableCards=allCards.filter((id,index)=>getCard(id)&&!getCard(id).special&&allCards.indexOf(id)===index);
+ const availableGear=gearPool.filter(g=>!hasGear(g.effect));
+ const rareCards=cardPool.filter(c=>c.rarity==="rare"&&!c.special);
+ if(removeMode){
+  shopItems.innerHTML=
+   "<div class='shop-option' style='grid-column:1/-1'><strong>削除するカードを選択</strong><span class='shop-description'>山札・手札・捨て札から選んだカードを1枚削除します。</span></div>"+
+   (removableCards.map(id=>{
+    const c=getCard(id);
+    const count=allCards.filter(x=>x===id).length;
+    return `<button class="shop-option" onclick="shopRemoveCard('${id}')">
+     <strong>${c.name}</strong>
+     <span class="shop-description">${rarityName(c.rarity)} // 所持数：${count}枚</span>
+     <span class="shop-cost">削除する</span>
+    </button>`;
+   }).join("")||"<p class='notice'>削除できるカードがありません。</p>")+
+   "<button class='secondary' style='grid-column:1/-1' onclick='renderShop()'>キャンセルして商品一覧へ戻る</button>";
+  return;
+ }
+ const items=[
+  {key:"heal",name:"修理キット",desc:"体力を15回復する。",cost:10,action:"shopHeal()",disabled:hp>=maxHp},
+  {key:"card",name:"カード購入",desc:"コモン60%・アンコモン30%・レア10%で1枚獲得。",cost:20,action:"shopCard()"},
+  {key:"gear",name:"装備販売",desc:availableGear.length?"未所持の装備をランダムで1つ獲得。":"全装備を所持済み。",cost:35,action:"shopGear()",disabled:availableGear.length===0},
+  {key:"remove",name:"カード削除",desc:removableCards.length?"不要なカードを1枚選んでデッキから削除。":"削除できるカードがありません。",cost:30,action:"renderShop(true)",disabled:removableCards.length===0},
+  {key:"rareCard",name:"レアカード販売",desc:rareCards.length?"レアカードをランダムで1枚確定獲得。":"購入できるレアカードがありません。",cost:50,action:"shopRareCard()",disabled:rareCards.length===0}
+ ];
+ shopItems.innerHTML=items.map(item=>{
+  const disabled=credits<item.cost||shopPurchaseCounts[item.key]>=limit||item.disabled;
+  return `<button class="shop-option" onclick="${item.action}" ${disabled?"disabled":""}>
+   <strong>${item.name}</strong>
+   <span class="shop-description">${item.desc}</span>
+   <span class="shop-cost">必要資源：${item.cost}</span>
+   <span class="shop-description">購入回数：${shopPurchaseCounts[item.key]} / ${limit}</span>
   </button>`;
+ }).join("");
+}
+
+function shopGear(){
+ if(shopPurchaseCounts.gear>=shopPurchaseLimit()){alert("装備は購入上限に達しています。");return}
+ if(credits<35){alert("資源が足りません。");return}
+ const available=gearPool.filter(g=>!hasGear(g.effect));
+ if(!available.length){alert("購入できる未所持の装備がありません。");return}
+ const item=available[Math.floor(Math.random()*available.length)];
+ credits-=35;
+ gear.push({...item});
+ shopPurchaseCounts.gear++;
+ updateStatus();
+ updateEquipmentDisplay();
+ log("ショップで装備「"+item.name+"」を購入！");
+ renderShop();
+}
+
+function shopRemoveCard(id){
+ if(shopPurchaseCounts.remove>=shopPurchaseLimit()){alert("カード削除の上限に達しています。");renderShop();return}
+ if(credits<30){alert("資源が足りません。");renderShop();return}
+ const c=getCard(id);
+ if(!c||c.special){alert("このカードは削除できません。");renderShop();return}
+ let removed=false;
+ for(const pile of [deck,discard,hand]){
+  const index=pile.indexOf(id);
+  if(index>=0){pile.splice(index,1);removed=true;break}
+ }
+ if(!removed){alert("対象カードが見つかりません。");renderShop();return}
+ credits-=30;
+ shopPurchaseCounts.remove++;
+ updateStatus();
+ log("ショップで「"+c.name+"」をデッキから削除。");
+ renderShop();
+}
+
+function shopRareCard(){
+ if(shopPurchaseCounts.rareCard>=shopPurchaseLimit()){alert("レアカードは購入上限に達しています。");return}
+ if(credits<50){alert("資源が足りません。");return}
+ const available=cardPool.filter(c=>c.rarity==="rare"&&!c.special);
+ if(!available.length){alert("購入できるレアカードがありません。");return}
+ const c=available[Math.floor(Math.random()*available.length)];
+ credits-=50;
+ deck.push(c.id);
+ shopPurchaseCounts.rareCard++;
+ updateStatus();
+ log("ショップでレアカード「"+c.name+"」を購入！");
+ renderShop();
 }
  
  function debugUltimate(){
@@ -1743,7 +1810,7 @@ function finish(won){
 
 function restart(){
  hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];stageMapStage=0;stageMapAvailable=[];stageMapUsed=[];credits=30;
- shopPurchaseCounts={heal:0,card:0};
+ shopPurchaseCounts={heal:0,card:0,gear:0,remove:0,rareCard:0};
  shopLimitBonus=0;
  deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
  hand=[];discard=[];gear=[];
