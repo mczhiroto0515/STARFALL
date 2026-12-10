@@ -478,12 +478,16 @@ let hackedTurns=0,stolenAbility=null,enemyActionBlocked=false;
 let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
 let energyPenalty=0;
+// 商品ごとの購入回数（ショップを開くたびにリセット）。将来の購入上限アップアイテムに対応。
+let shopPurchaseCounts={heal:0,card:0};
+let shopLimitBonus=0;
 
 async function saveGame(){
  const screen=document.querySelector(".screen.active");
 
  const saveData={
   hp,maxHp,energy,shield,stage,credits,
+  shopPurchaseCounts,shopLimitBonus,
   eventUsedStages,
   deck,hand,discard,
   enemy,enemyShield,
@@ -531,6 +535,8 @@ function loadGame(){
   shield=data.shield;
   stage=data.stage;
   credits=data.credits;
+  shopPurchaseCounts=data.shopPurchaseCounts||{heal:0,card:0};
+  shopLimitBonus=data.shopLimitBonus||0;
 
   eventUsedStages=data.eventUsedStages||[];
 
@@ -1285,23 +1291,36 @@ function openMap(){
 }
 
  
+function shopPurchaseLimit(){
+ return 1+Math.max(0,shopLimitBonus);
+}
+
 function openShop(){
+ // 新しいショップ訪問ごとに商品別の購入回数をリセット。
+ shopPurchaseCounts={heal:0,card:0};
+ renderShop();
+ showScreen("shopScreen");
+}
+
+function renderShop(){
  const shopItems=document.getElementById("shopItems");
+ const limit=shopPurchaseLimit();
  document.getElementById("shopCredits").textContent=credits;
- const healDisabled=credits<10||hp>=maxHp;
- const cardDisabled=credits<20;
+ const healDisabled=credits<10||hp>=maxHp||shopPurchaseCounts.heal>=limit;
+ const cardDisabled=credits<20||shopPurchaseCounts.card>=limit;
  shopItems.innerHTML=
   `<button class="shop-option" onclick="shopHeal()" ${healDisabled?"disabled":""}>
    <strong>修理キット</strong>
    <span class="shop-description">体力を15回復する。</span>
    <span class="shop-cost">必要資源：10</span>
+   <span class="shop-description">購入回数：${shopPurchaseCounts.heal} / ${limit}</span>
   </button>
   <button class="shop-option" onclick="shopCard()" ${cardDisabled?"disabled":""}>
    <strong>カード購入</strong>
    <span class="shop-description">ランダムなカードを1枚獲得する。</span>
    <span class="shop-cost">必要資源：20</span>
+   <span class="shop-description">購入回数：${shopPurchaseCounts.card} / ${limit}</span>
   </button>`;
- showScreen("shopScreen");
 }
  
  function debugUltimate(){
@@ -1381,18 +1400,20 @@ function chooseMapNode(type){
 }
 
 function shopHeal(){
+ if(shopPurchaseCounts.heal>=shopPurchaseLimit()){alert("修理キットは購入上限に達しています。");return}
  if(credits<10){alert("資源が足りません。");return}
  if(hp>=maxHp){alert("体力は満タンです。");return}
 
  credits-=10;
  hp=Math.min(maxHp,hp+15);
+ shopPurchaseCounts.heal++;
  updateStatus();
  log("ショップで修理キットを購入。");
-
- openMap();
+ renderShop();
 }
 
 function shopCard(){
+ if(shopPurchaseCounts.card>=shopPurchaseLimit()){alert("カードは購入上限に達しています。");return}
  if(credits<20){alert("資源が足りません。");return}
 
  const availableCards=cardPool.filter(c=>c.id!=="half_breaker");
@@ -1404,10 +1425,10 @@ function shopCard(){
  credits-=20;
  const c=shuffle(availableCards.slice())[0];
  deck.push(c.id);
+ shopPurchaseCounts.card++;
  updateStatus();
  log("ショップで"+c.name+"を購入。");
-
- openMap();
+ renderShop();
 }
 
 function shopLeave(){
@@ -1495,6 +1516,8 @@ function finish(won){
 
 function restart(){
  hp=100;maxHp=100;energy=3;shield=0;stage=1;eventUsedStages=[];credits=30;
+ shopPurchaseCounts={heal:0,card:0};
+ shopLimitBonus=0;
  deck=shuffle(["strike","strike","strike","strike2","guard","guard","heal2","hack","draw","counter"]);
  hand=[];discard=[];gear=[];
  logLines=[];
