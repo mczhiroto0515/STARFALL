@@ -401,6 +401,7 @@ let hp=80,maxHp=80,energy=3,shield=0,stage=1,credits=30;
 let eventUsedStages=[];
 let deck=[],hand=[],discard=[],enemy=null,enemyShield=0;
 let enemyWeak=0,weakTurns=0,virus=0,virusDamage=0,turn=1;
+ let enemyActionIndex=0;
 let hackedTurns=0,stolenAbility=null,enemyActionBlocked=false;
 let gameOver=false,rewardReady=false;
 let gear=[],logLines=[],selectedCard=false,selectedGear=false;
@@ -415,6 +416,7 @@ async function saveGame(){
   deck,hand,discard,
   enemy,enemyShield,
   enemyWeak,weakTurns,virus,virusDamage,turn,
+enemyActionIndex,
   hackedTurns,stolenAbility,enemyActionBlocked,
   gameOver,rewardReady,
   gear,logLines,energyPenalty,
@@ -472,6 +474,7 @@ function loadGame(){
   virus=data.virus||0;
   virusDamage=data.virusDamage||0;
   turn=data.turn||1;
+  enemyActionIndex=data.enemyActionIndex||0;
 
   hackedTurns=data.hackedTurns||0;
   stolenAbility=data.stolenAbility||null;
@@ -551,6 +554,7 @@ function loadGame(){
   alert("セーブデータの読み込みに失敗しました。");
  }
 }
+ 
 function restoreChecksum(bytes){
  let hash=2166136261;
  for(let i=0;i<bytes.length;i++){
@@ -705,6 +709,7 @@ enemyActionBlocked=false;
  energy=3+(hasGear("energy")?1:0);
  energyPenalty=0;
  turn=1;
+ enemyActionIndex=0;
  hand=[];
  discard=[];
  drawCards(5);
@@ -802,6 +807,73 @@ function enemyAttack(base){
  log("敵の攻撃："+dmg+"ダメージ。防御："+blocked);
 }
 
+ function getEnemyAction(){
+ if(!enemy)return null;
+
+ const patterns={
+  attack:[
+   {type:"attack",value:enemy.attack,label:"通常攻撃 "+enemy.attack},
+   {type:"double",value:4,label:"高速2連撃 4×2"},
+   {type:"heavy",value:enemy.attack+6,label:"強襲攻撃 "+(enemy.attack+6)}
+  ],
+  guard:[
+   {type:"shield",value:9,label:"防御シールド展開"},
+   {type:"attack",value:enemy.attack,label:"通常攻撃 "+enemy.attack},
+   {type:"heavy",value:enemy.attack+5,label:"装甲打撃 "+(enemy.attack+5)}
+  ],
+  hack:[
+   {type:"disrupt",value:1,label:"エネルギー妨害"},
+   {type:"attack",value:enemy.attack,label:"通常攻撃 "+enemy.attack},
+   {type:"heavy",value:enemy.attack+5,label:"システム破壊攻撃 "+(enemy.attack+5)}
+  ],
+  elite:[
+   {type:"heavy",value:enemy.attack+7,label:"重火力攻撃 "+(enemy.attack+7)},
+   {type:"shield",value:12,label:"防御シールド展開"},
+   {type:"disrupt",value:1,label:"エネルギー妨害"},
+   {type:"double",value:6,label:"連続攻撃 6×2"}
+  ],
+  boss:[
+   {type:"heavy",value:20,label:"NEXUS砲撃 20"},
+   {type:"shield",value:15,label:"NEXUSシールド展開"},
+   {type:"double",value:8,label:"連続攻撃 8×2"},
+   {type:"disrupt",value:1,label:"エネルギー妨害"}
+  ]
+ };
+
+ const list=patterns[enemy.kind]||patterns.attack;
+ return list[enemyActionIndex%list.length];
+}
+
+function executeEnemyAction(){
+ const action=getEnemyAction();
+ if(!action)return;
+
+ log(enemy.name+"の行動："+action.label);
+
+ switch(action.type){
+  case "attack":
+  case "heavy":
+   enemyAttack(action.value);
+   break;
+
+  case "double":
+   enemyAttack(action.value);
+   if(hp>0)enemyAttack(action.value);
+   break;
+
+  case "shield":
+   enemyShield+=action.value;
+   log("敵がシールド"+action.value+"を獲得！");
+   break;
+
+  case "disrupt":
+   energyPenalty=action.value;
+   log("システム妨害！次のターンのエネルギーが減少！");
+   break;
+ }
+
+ enemyActionIndex++;
+}
 
 function endTurn(){
  if(gameOver||rewardReady)return;
@@ -875,19 +947,8 @@ function endTurn(){
  if(enemy.hp<=0){winBattle();return}
 
  if(!skipEnemyAction){
-  if(enemy.kind==="boss"&&turn%3===0){
-   enemyAttack(Math.ceil(enemy.attack/2));
-   if(hp>0)enemyAttack(Math.ceil(enemy.attack/2));
-  }else if(["guard","elite","boss"].includes(enemy.kind)&&turn%2===0){
-   enemyShield+=enemy.kind==="boss"?12:9;
-   log(enemy.name+"が防御シールドを展開！");
-  }else if(enemy.kind==="hack"&&turn%2===0){
-   log("敵がシステムを妨害！");
-   energyPenalty=1;
-  }else{
-   enemyAttack(enemy.attack);
-  }
- }
+ executeEnemyAction();
+}
 
  if(hp<=0){finish(false);return}
  turn++;
@@ -1481,13 +1542,9 @@ function render(){
   document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // シールド "+enemyShield:"");
   document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
 
-  let intent;
-  if(enemy.kind==="boss"&&turn%3===0)intent="連続攻撃 "+enemy.attack;
-  else if(["guard","elite","boss"].includes(enemy.kind)&&turn%2===0)intent="防御シールド展開";
-  else if(enemy.kind==="hack"&&turn%2===0)intent="システム妨害";
-  else intent="攻撃 "+enemy.attack;
-
-  document.getElementById("intent").textContent="行動予告："+intent;
+  const nextAction=getEnemyAction();
+document.getElementById("intent").textContent=
+ "行動予告："+(nextAction?nextAction.label:"不明");
   document.getElementById("enemyStatus").textContent=(enemyWeak?"攻撃弱体化 ":"")+(virus?"ウイルス感染中":"");
  }
 
