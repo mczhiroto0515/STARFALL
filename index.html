@@ -556,12 +556,15 @@ function winBattle(){
 
 
 function showRewards(){
- const choices=shuffle(cardPool.slice()).slice(0,3);
+ const availableCards=cardPool.filter(c=>(c.evolutionLevel||0)===0);
+ const choices=shuffle(availableCards.slice()).slice(0,3);
+
  document.getElementById("cardRewards").innerHTML=choices.map(c=>
  `<button class="reward" onclick="chooseCard('${c.id}')"><strong>${c.name}</strong>${c.desc}<div class="rarity">${rarityName(c.rarity)} // コスト ${c.cost}</div></button>`
  ).join("");
 
  const gs=shuffle(gearPool.filter(g=>!hasGear(g.effect))).slice(0,3);
+
  document.getElementById("equipmentRewards").innerHTML=gs.map(g=>
  `<button class="reward" onclick="chooseGear('${g.effect}')"><strong class="equipment">${g.name}</strong>${g.desc}</button>`
  ).join("");
@@ -570,6 +573,7 @@ function showRewards(){
   document.getElementById("equipmentRewards").innerHTML=
   '<button class="reward" onclick="chooseGear(\'none\')"><strong>装備なし</strong>今回は装備を獲得しない。</button>';
  }
+
  selectedCard=false;
  selectedGear=false;
  document.getElementById("continueButton").disabled=true;
@@ -751,12 +755,19 @@ function openFusion(){
   counts[id]=(counts[id]||0)+1;
  });
 
- const cards=Object.entries(counts).filter(([id,n])=>n>=2);
+ const cards=Object.entries(counts).filter(([id,n])=>{
+  const c=getCard(id);
+  return c&&n>=2&&(c.evolutionLevel||0)<2;
+ });
 
  document.getElementById("fusionCards").innerHTML=cards.map(([id,n])=>{
   const c=getCard(id);
+  const level=c.evolutionLevel||0;
+  const levelName=level===0?"通常":level===1?"進化I":"進化II";
+
   return `<button class="reward" onclick="selectFusion('${id}')">
   <strong>${c.name}</strong>
+  進化段階：${levelName}
   所持数：${n}枚
   <div class="rarity">${c.desc}</div>
   </button>`;
@@ -799,18 +810,66 @@ function confirmFusion(){
 
  if(index1<0||index2<0)return;
 
+ const c=getCard(id);
+ if(!c)return;
+
+ const currentLevel=c.evolutionLevel||0;
+ if(currentLevel>=2){
+  document.getElementById("fusionMessage").textContent=
+   "このカードは最大進化段階です！";
+  return;
+ }
+
  deck.splice(index2,1);
  deck.splice(index1,1);
 
- const c=getCard(id);
+ const nextLevel=currentLevel+1;
+ let evolvedValue=c.value;
+
+ switch(c.type){
+  case "attack":
+  case "pierce":
+   evolvedValue+=currentLevel===0?8:12;
+   break;
+  case "multi":
+   evolvedValue+=currentLevel===0?2:3;
+   break;
+  case "defend":
+   evolvedValue+=currentLevel===0?8:12;
+   break;
+  case "heal":
+   evolvedValue+=currentLevel===0?5:8;
+   break;
+  case "hack":
+  case "weak":
+   evolvedValue+=currentLevel===0?3:5;
+   break;
+  case "poison":
+   evolvedValue+=currentLevel===0?2:3;
+   break;
+  case "draw":
+   evolvedValue+=1;
+   break;
+  case "energy":
+   evolvedValue+=1;
+   break;
+  case "drain":
+  case "counter":
+   evolvedValue+=currentLevel===0?4:6;
+   break;
+  default:
+   evolvedValue+=currentLevel===0?5:8;
+ }
+
  const evolved={
   ...c,
-  id:"evolved_"+id,
-  name:"進化："+c.name,
-  cost:Math.max(0,c.cost-1),
-  value:c.type==="multi"?c.value+2:c.value*2+4,
-  rarity:"rare",
-  desc:"融合強化：効果が大幅に上昇。"
+  id:"evolved_"+nextLevel+"_"+id,
+  name:(nextLevel===1?"進化I：":"進化II：")+c.name,
+  cost:Math.max(0,c.cost-(nextLevel===1?1:0)),
+  value:evolvedValue,
+  rarity:nextLevel===2?"legendary":"rare",
+  evolutionLevel:nextLevel,
+  desc:"進化段階"+nextLevel+"：カード効果が強化された。"
  };
 
  cardPool.push(evolved);
@@ -818,7 +877,7 @@ function confirmFusion(){
 
  document.getElementById("fusionCards").innerHTML="";
  document.getElementById("fusionMessage").textContent=
- "融合成功！ "+evolved.name+"を獲得！";
+ "進化成功！ "+evolved.name+"を獲得！";
 
  fusionSelection=[];
  document.getElementById("fusionButton").disabled=true;
@@ -847,30 +906,45 @@ function updateStatus(){
  document.getElementById("credits").textContent="資源："+credits;
 }
 
+
 function render(){
  updateStatus();
+
  if(enemy){
   document.getElementById("enemyName").textContent=enemy.name;
   document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // シールド "+enemyShield:"");
   document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
+
   let intent;
   if(enemy.kind==="boss"&&turn%3===0)intent="連続攻撃 "+enemy.attack;
   else if(["guard","elite","boss"].includes(enemy.kind)&&turn%2===0)intent="防御シールド展開";
   else if(enemy.kind==="hack"&&turn%2===0)intent="システム妨害";
   else intent="攻撃 "+enemy.attack;
+
   document.getElementById("intent").textContent="行動予告："+intent;
   document.getElementById("enemyStatus").textContent=(enemyWeak?"攻撃弱体化 ":"")+(virus?"ウイルス感染中":"");
  }
+
  document.getElementById("hand").innerHTML=hand.map((id,i)=>{
   const c=getCard(id);
   const disabled=energy<c.cost||gameOver||rewardReady;
+  const level=c.evolutionLevel||0;
+  const levelLabel=level===1?"進化I":level===2?"進化II":"通常カード";
+
   return `<button class="card ${c.rarity}" onclick="playCard(${i})" ${disabled?"disabled":""}>
-  <span class="card-name">${c.name}</span><span class="card-cost">${c.cost} EN</span>
-  <div class="card-desc">${c.desc}</div><div class="rarity">${rarityName(c.rarity)}</div></button>`;
+  <span class="card-name">${c.name}</span>
+  <span class="card-cost">${c.cost} EN</span>
+  <div class="card-desc">${c.desc}</div>
+  <div class="rarity">${rarityName(c.rarity)}</div>
+  ${level>0?`<div class="rarity">${levelLabel} / 効果値：${c.value}</div>`:""}
+  </button>`;
  }).join("")||"<p class='notice'>手札がありません。ターンを終了してください。</p>";
+
  document.getElementById("equipment").textContent=gear.length?gear.map(g=>g.name+"："+g.desc).join(" / "):"装備なし";
+
  document.getElementById("endButton").disabled=gameOver||rewardReady;
 }
+
 
 /* 起動時はタイトル画面を表示する */
 showScreen("titleScreen");
