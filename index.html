@@ -709,11 +709,16 @@ function openMap(){
 function chooseMapNode(type){
  if(type==="fusion"){
   openFusion();
- }else if(type==="rest"){
+}else if(type==="rest"){
   hp=Math.min(maxHp,hp+15);
   log("休憩地点で体力を15回復！");
-  startBattle();
- }else if(type==="event"){
+
+  if(stage>=3){
+   openMap();
+  }else{
+   startBattle();
+  }
+}else if(type==="event"){
   openEvent();
  }else if(type==="shop"){
   openShop();
@@ -970,6 +975,10 @@ function confirmFusion(){
  document.getElementById("fusionButton").disabled=true;
 
  updateStatus();
+
+if(stage>=3){
+ openMap();
+}
 }
 
 function fusionLeave(){
