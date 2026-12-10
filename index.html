@@ -36,6 +36,8 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 .shield-fill{background:linear-gradient(90deg,#238bb9,#65cfff)}
 .enemy.elite-enemy{border:2px solid #ff4058;background:linear-gradient(145deg,rgba(92,15,34,.55),rgba(20,10,20,.9));box-shadow:0 0 16px rgba(255,45,75,.35),inset 0 0 18px rgba(255,45,75,.12)}
 .enemy.elite-enemy .enemy-name{color:#ff7187;text-shadow:0 0 8px rgba(255,45,75,.7)}
+.enemy.sentinel-enemy{border:2px solid #c58bff;background:linear-gradient(145deg,rgba(62,35,95,.72),rgba(16,10,30,.95));box-shadow:0 0 20px rgba(197,139,255,.42),inset 0 0 20px rgba(197,139,255,.15)}
+.enemy.sentinel-enemy .enemy-name{color:#d8b5ff;text-shadow:0 0 9px rgba(197,139,255,.8)}
 .enemy{background:#0b1424;border:1px solid #35506c;border-radius:8px;padding:14px;text-align:center}
 .enemy-name{font-size:19px;color:#ff9a9a;font-weight:bold}
 .enemy-hp{font-size:14px;margin:9px}
@@ -153,6 +155,8 @@ button{border:0;border-radius:8px;padding:12px 15px;background:#167da0;color:whi
 .map-node.elite-node .map-icon{filter:drop-shadow(0 0 5px rgba(255,55,75,.8))}
 .map-node.elite-node .map-desc{color:#ffc0c8}
 .map-node.elite-node:disabled{border-color:#9a4654;box-shadow:none;filter:grayscale(.65)}
+.map-node.sentinel-node{background:linear-gradient(145deg,#39204f,#160e27);border:2px solid #c58bff;box-shadow:0 0 13px rgba(197,139,255,.35),inset 0 0 18px rgba(197,139,255,.12)}
+.map-node.sentinel-node strong{color:#d8b5ff;text-shadow:0 0 7px rgba(197,139,255,.55)}
 .map-icon{font-size:25px;display:block;margin-bottom:8px}
 .map-desc{font-size:11px;color:#b7c8dc;line-height:1.5}
 .map-route{color:#8ca6c4;font-size:12px;margin-bottom:12px}
@@ -1007,6 +1011,12 @@ function enemyAttack(base){
    {type:"disrupt",value:1,label:"エネルギー妨害"},
    {type:"double",value:6,label:"連続攻撃 6×2"}
   ],
+  sentinel:[
+   {type:"heavy",value:enemy.attack+9,label:"センチネル重砲 "+(enemy.attack+9)},
+   {type:"shield",value:18,label:"指揮装甲シールド 18"},
+   {type:"disrupt",value:2,label:"戦術妨害：次ターンEN-2"},
+   {type:"double",value:7,label:"制圧連撃 7×2"}
+  ],
   boss:[
    {type:"heavy",value:20,label:"NEXUS砲撃 20"},
    {type:"shield",value:15,label:"NEXUSシールド展開"},
@@ -1316,7 +1326,12 @@ function createStageMap(){
  };
  const rates=MAP_ENCOUNTER_RATES[Math.min(5,Math.max(1,stage))];
  const eliteRate=rates.elite;
- const available=[Math.random()<eliteRate?nodes[1]:nodes[0]];
+ // ステージ3以降、戦闘ノードが8%の確率で中ボス戦に置き換わる。
+ const sentinelRate=stage>=3?0.08:0;
+ const battleNode=Math.random()<sentinelRate
+  ?{type:"sentinel",name:"中ボス戦",icon:"🛡️",desc:"エリートセンチネルが待ち受ける"}
+  :(Math.random()<eliteRate?nodes[1]:nodes[0]);
+ const available=[battleNode];
  nodes.slice(2).forEach(node=>{if(Math.random()<0.5)available.push(node);});
  if(stage>=5){
   available.push({type:"boss",name:"最終決戦",icon:"👑",desc:"NEXUSコアに挑む"});
@@ -1332,6 +1347,7 @@ function openMap(){
  const nodeInfo={
   battle:{type:"battle",name:"通常戦闘",icon:"⚔️",desc:"通常の敵と戦う"},
   elite:{type:"elite",name:"エリート戦闘",icon:"☠️",desc:"強敵に挑戦する"},
+  sentinel:{type:"sentinel",name:"中ボス戦",icon:"🛡️",desc:"エリートセンチネルが待ち受ける"},
   rest:{type:"rest",name:"休憩地点",icon:"🔧",desc:hp>=maxHp?"体力満タン！休憩できません。":"体力を15回復"},
   event:{type:"event",name:"イベント",icon:"❓",desc:"未知の信号を調査"},
   shop:{type:"shop",name:"ショップ",icon:"🛒",desc:"資源で補給する"},
@@ -1345,7 +1361,7 @@ function openMap(){
   const used=stageMapUsed.includes(n.type);
   const disabled=used||(n.type==="rest"&&hp>=maxHp)||(n.type==="fusion"&&!canFuseCards());
   const desc=used?"使用済み："+n.desc:n.desc;
-  return `<button class="map-node ${n.type==="elite"?"elite-node":""}" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
+  return `<button class="map-node ${n.type==="elite"?"elite-node":n.type==="sentinel"?"sentinel-node":""}" onclick="chooseMapNode('${n.type}')" ${disabled?"disabled":""} style="${disabled?"opacity:.4;cursor:not-allowed;":""}">
    <span class="map-icon">${n.icon}</span><strong>${n.name}</strong><span class="map-desc">${desc}</span>
   </button>`;
  }).join("")||'<p class="notice">このステージで選択できる作戦はありません。</p>';
@@ -1410,7 +1426,7 @@ function chooseMapNode(type){
   alert("この作戦項目は、このステージでは使用済みか出現していません。");
   openMap();return;
  }
- const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
+ const mapNodeNames={battle:"通常戦闘",elite:"エリート戦闘",sentinel:"中ボス戦",rest:"休憩地点",event:"イベント",shop:"ショップ",fusion:"カード融合",boss:"最終決戦",rare:"未知の反応"};
  log("作戦マップ："+(mapNodeNames[type]||type)+"を選択。");
  if(type==="rest"&&hp>=maxHp){
  alert("体力は満タンです。休憩する必要はありません！");
@@ -1451,6 +1467,12 @@ function chooseMapNode(type){
  if(type==="elite"){
   stageMapUsed.push(type);
   startBattle("elite");
+  return;
+ }
+
+ if(type==="sentinel"){
+  stageMapUsed.push(type);
+  startBattle("sentinel");
   return;
  }
 
@@ -1867,8 +1889,9 @@ function render(){
  updateStatus();
 
  if(enemy){
-  document.getElementById("enemyName").textContent=((enemy.rank==="elite"||enemy.rank==="eliteRare")?"⚠️ ":"")+enemy.name;
+  document.getElementById("enemyName").textContent=(enemy.rank==="sentinel"?"◆ ":((enemy.rank==="elite"||enemy.rank==="eliteRare")?"⚠️ ":""))+enemy.name;
    document.querySelector(".enemy").classList.toggle("elite-enemy",enemy.rank==="elite"||enemy.rank==="eliteRare");
+   document.querySelector(".enemy").classList.toggle("sentinel-enemy",enemy.rank==="sentinel");
   document.getElementById("enemyHp").textContent=enemy.hp+" / "+enemy.maxHp+" HP"+(enemyShield?" // シールド "+enemyShield:"");
   document.getElementById("enemyBar").style.width=(enemy.hp/enemy.maxHp*100)+"%";
 
