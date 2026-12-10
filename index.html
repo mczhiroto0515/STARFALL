@@ -904,6 +904,10 @@ function winBattle(){
  gameOver=true;
 
  if(enemy && enemy.kind==="boss"){
+  const missionActions=document.getElementById("missionActions");
+  if(missionActions){
+   missionActions.style.display="none";
+  }
   finish(true);
   return;
  }
