@@ -50,10 +50,9 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
 
 .card{
  position:relative;
- border:3px solid transparent;
- background:
-  linear-gradient(145deg,#182a43,#0c1525) padding-box,
-  var(--card-border,#496783) border-box;
+ border:3px solid #496783;
+ border-radius:9px;
+ background:linear-gradient(145deg,#182a43,#0c1525);
  padding-bottom:27px;
 }
 
@@ -962,38 +961,40 @@ function updateStatus(){
 
 
 
+
 function cardBorder(type){
  switch(type){
   case "attack":
   case "multi":
   case "pierce":
-   return "linear-gradient(#ff4d5e,#ff4d5e)";
+   return "border-color:#ff4d5e;";
 
   case "defend":
-   return "linear-gradient(#45a5ff,#45a5ff)";
+   return "border-color:#45a5ff;";
 
   case "heal":
-   return "linear-gradient(#45df8b,#45df8b)";
+   return "border-color:#45df8b;";
 
   case "hack":
   case "weak":
-   return "linear-gradient(#b47aff,#b47aff)";
+   return "border-color:#b47aff;";
 
   case "poison":
-   return "linear-gradient(#b4e34b,#b4e34b)";
+   return "border-color:#b4e34b;";
 
   case "draw":
   case "energy":
-   return "linear-gradient(#ffd34e,#ffd34e)";
+   return "border-color:#ffd34e;";
 
   case "drain":
   case "counter":
-   return "conic-gradient(#ff4d5e 0deg 180deg,#45a5ff 180deg 360deg)";
+   return "border-image:conic-gradient(#ff4d5e 0deg 180deg,#45a5ff 180deg 360deg) 1;";
 
   default:
-   return "linear-gradient(#aebed0,#aebed0)";
+   return "border-color:#aebed0;";
  }
 }
+
 
 
 
@@ -1021,7 +1022,7 @@ function render(){
   const level=c.evolutionLevel||0;
   const levelLabel=level===1?"進化I":level===2?"進化II":"通常カード";
 
-  return `<button class="card ${c.rarity}" style="--card-border:${cardBorder(c.type)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
+  return `<button class="card ${c.rarity}" style="${cardBorder(c.type)}" onclick="playCard(${i})" ${disabled?"disabled":""}>
   <span class="card-name">${c.name}</span>
   <span class="card-cost">${c.cost} EN</span>
   <div class="card-desc">${c.desc}</div>
