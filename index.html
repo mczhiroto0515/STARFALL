@@ -59,6 +59,38 @@ h2{font-size:15px;color:#51d5f5;margin:0 0 12px}
  min-height:100px;
 }
 
+ .shop-grid{margin-top:12px}
+.shop-option{
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ gap:9px;
+ min-height:128px;
+ padding:12px;
+ border:2px solid #496783;
+ background:linear-gradient(145deg,#182a43,#0c1525);
+ text-align:left;
+}
+.shop-option strong{color:#70ddff;font-size:14px}
+.shop-option .shop-description{font-size:12px;line-height:1.5;color:#c0d0e2}
+.shop-cost{
+ align-self:flex-start;
+ margin-top:auto;
+ padding:3px 7px;
+ border-radius:5px;
+ background:#263b55;
+ color:#ffd36b;
+ font-size:10px;
+ font-weight:bold;
+}
+.shop-balance{
+ margin:10px 0 4px;
+ text-align:right;
+ color:#b8cbe0;
+ font-size:12px;
+}
+.shop-balance strong{color:#ffd36b;font-size:15px}
+.shop-option:disabled{opacity:.35;cursor:not-allowed}
 .card{
  position:relative;
  border:3px solid #496783;
@@ -308,10 +340,10 @@ DEBUG：NEXUS BREAKER
 <section class="panel">
 <h2>補給ショップ</h2>
 <p class="notice">資源を使って補給しよう。</p>
-<div class="reward-grid">
-<button class="reward" onclick="shopHeal()"><strong>修理キット</strong>資源10：体力を15回復</button>
-<button class="reward" onclick="shopCard()"><strong>カード購入</strong>資源20：ランダムカードを獲得</button>
-<button class="reward" onclick="shopLeave()"><strong>補給終了</strong>購入せずに出発</button>
+<p class="shop-balance">所持資源：<strong id="shopCredits">30</strong></p>
+<div class="cards shop-grid" id="shopItems"></div>
+<div class="actions">
+ <button class="secondary" onclick="shopLeave()">補給を終了して作戦マップへ</button>
 </div>
 </section>
 </div>
@@ -1248,6 +1280,21 @@ function openMap(){
 
  
 function openShop(){
+ const shopItems=document.getElementById("shopItems");
+ document.getElementById("shopCredits").textContent=credits;
+ const healDisabled=credits<10||hp>=maxHp;
+ const cardDisabled=credits<20;
+ shopItems.innerHTML=
+  `<button class="shop-option" onclick="shopHeal()" ${healDisabled?"disabled":""}>
+   <strong>修理キット</strong>
+   <span class="shop-description">体力を15回復する。</span>
+   <span class="shop-cost">必要資源：10</span>
+  </button>
+  <button class="shop-option" onclick="shopCard()" ${cardDisabled?"disabled":""}>
+   <strong>カード購入</strong>
+   <span class="shop-description">ランダムなカードを1枚獲得する。</span>
+   <span class="shop-cost">必要資源：20</span>
+  </button>`;
  showScreen("shopScreen");
 }
  
@@ -1340,8 +1387,14 @@ function shopHeal(){
 function shopCard(){
  if(credits<20){alert("資源が足りません。");return}
 
+ const availableCards=cardPool.filter(c=>c.id!=="half_breaker");
+ if(!availableCards.length){
+  alert("購入できるカードがありません。");
+  return;
+ }
+
  credits-=20;
- const c=shuffle(cardPool.slice())[0];
+ const c=shuffle(availableCards.slice())[0];
  deck.push(c.id);
  updateStatus();
  log("ショップで"+c.name+"を購入。");
