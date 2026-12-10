@@ -448,7 +448,7 @@ footer{text-align:center;color:#607994;font-size:10px;padding:18px}
 
 </main>
 
-<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.05.18</span></footer>
+<footer>STARFALL // 人類はまだ終わらない <span class="build-version">Ver.0.06.18</span></footer>
 
 <script>
 const cardPool=[
@@ -1954,7 +1954,7 @@ function openEnhancement(message){
 function openCardFusion(message){
  fusionMode="mix";fusionSelection=[];
  document.getElementById("fusionTitle").textContent="カード融合";
- document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方から効果を1つずつ引き継ぎ、低確率で追加効果を獲得。効果数に応じて必要コストも上がる。";
+ document.getElementById("fusionInstruction").textContent="異なるカードを2枚選択。両方から効果を1つずつ引き継ぎ、低確率で追加効果を獲得。効果値には種類ごとの上限があり、効果数に応じて必要コストも上がる。";
  document.getElementById("fusionButton").textContent="カードを融合する";
  document.getElementById("fusionMessage").textContent=message||"融合する異なるカードを2枚選択してください。";
  document.getElementById("fusionButton").disabled=true;
@@ -2099,9 +2099,14 @@ function confirmEnhancement(){
 }
 
 
+// 融合カード専用の効果上限。通常カード本体の数値には影響しない。
+function balancedFusionValue(type,value){
+ const caps={attack:18,multi:4,defend:14,heal:8,hack:7,weak:2,poison:3,draw:1,energy:1,pierce:13};
+ return Math.min(caps[type]??value,value);
+}
 function fusionEffectCandidates(c){
  const v=c.value,weight=c.rarity==="rare" ? 0.65 : c.rarity==="uncommon" ? 0.85 : 1;
- const o=[],add=(type,value,w=weight)=>o.push({type,value,weight:w});
+ const o=[],add=(type,value,w=weight)=>o.push({type,value:balancedFusionValue(type,value),weight:w});
  switch(c.type){
  case "attack":add("attack",v);break;case "multi":add("multi",v,0.65);break;case "defend":add("defend",v);break;case "heal":add("heal",v,0.8);break;
  case "hack":add("hack",v,0.55);break;case "weak":add("weak",v,0.8);break;case "poison":add("poison",v,0.75);break;case "draw":add("draw",v,0.6);break;
