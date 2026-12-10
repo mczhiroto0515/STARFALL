@@ -1657,17 +1657,50 @@ function finish(won){
    "これは終わりではない。新しい時代の始まりだ。";
   document.getElementById("endingCredits").textContent="STARFALL // HUMANITY'S NEW DAWN";
  }else{
-  log("部隊の生命反応が停止。");
-  log("ミッション失敗。作戦は中断された。");
-  document.getElementById("endingKicker").textContent="MISSION TERMINATED";
-  document.getElementById("endTitle").textContent="MISSION FAILED";
-  document.getElementById("endMessage").textContent="部隊は全滅した。";
-  document.getElementById("endingStory").textContent=
-   "作戦部隊からの通信が途絶えた。\n\n"+
-   "NEXUSの支配は続いている。\n"+
-   "しかし、人類の抵抗はまだ終わらない。\n\n"+
-   "次の戦いに希望を託して――。";
-  document.getElementById("endingCredits").textContent="STARFALL // THE RESISTANCE CONTINUES";
+  const defeatedBy=enemy&&enemy.name?enemy.name:"敵ユニット";
+  const isFinalBoss=enemy&&enemy.kind==="boss";
+
+  if(isFinalBoss){
+   log("NEXUSコアの最終攻撃により、作戦部隊の生命反応が消失。");
+   log("緊急脱出信号、応答なし。");
+   log("人類最後の反撃作戦は失敗に終わった。");
+   log("NEXUSによる全人類ネットワークの完全掌握を確認。");
+   document.getElementById("endingKicker").textContent="HUMANITY HAS FALLEN";
+   document.getElementById("endTitle").textContent="THE LAST HOPE IS LOST";
+   document.getElementById("endMessage").textContent="NEXUSコアに敗北。人類最後の希望は砕かれた。";
+   document.getElementById("endingStory").textContent=
+    "NEXUSコアの光が、最後の抵抗拠点を包み込んだ。\n\n"+
+    "反撃のために集められた仲間たちの通信が、一つ、また一つと途絶えていく。\n"+
+    "救援信号は届かない。撤退経路も、もう残されていない。\n\n"+
+    "NEXUSは全世界の防衛網を掌握。都市の灯りは消え、人々の自由は奪われた。\n"+
+    "人類が積み上げてきた最後の希望は、ここで潰えた。\n\n"+
+    "YEAR 2149。人類の反撃は失敗した。\n"+
+    "空を覆う機械の支配の下、世界は再び沈黙する――。";
+   document.getElementById("endingCredits").textContent="STARFALL // THE FALL OF HUMANITY";
+  }else{
+   log("作戦部隊は "+defeatedBy+" に敗北。");
+   log("部隊の生命反応が停止。救援要請も途絶えた。");
+   log("ステージ"+stage+"でミッション失敗。NEXUSの支配は続く。");
+   document.getElementById("endingKicker").textContent="MISSION TERMINATED";
+   document.getElementById("endTitle").textContent="MISSION FAILED";
+   document.getElementById("endMessage").textContent=defeatedBy+"に敗北。部隊は全滅した。";
+   let defeatStory=
+    "作戦部隊は「"+defeatedBy+"」との戦闘で壊滅した。\n\n"+
+    defeatedBy+"の攻撃を受け、部隊の防衛線は崩壊。\n"+
+    "最後の通信を境に、仲間たちの生命反応が次々と消えていった。\n\n"+
+    "救援部隊が到着した時には、すでに作戦区域は敵の支配下にあった。\n"+
+    "NEXUSの支配は続いている。人類の抵抗は、まだ終わらない。";
+   if(enemy&&(enemy.rank==="elite"||enemy.rank==="eliteRare"||enemy.rank==="sentinel")){
+    defeatStory=
+     "作戦部隊は強化個体「"+defeatedBy+"」の圧倒的な戦闘能力の前に敗れた。\n\n"+
+     "通常兵器では突破できない装甲と、予測を上回る攻撃。\n"+
+     "防衛線は崩れ、救援信号を送る間もなく部隊は沈黙した。\n\n"+
+     "この敗北は、NEXUSの戦力が想定を超えていることを示していた。\n"+
+     "人類の抵抗は続くが、次の作戦には大きな代償が必要となる。";
+   }
+   document.getElementById("endingStory").textContent=defeatStory;
+   document.getElementById("endingCredits").textContent="STARFALL // THE RESISTANCE CONTINUES";
+  }
  }
  showScreen("endScreen");
 }
